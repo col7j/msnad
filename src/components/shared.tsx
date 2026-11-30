@@ -24,7 +24,7 @@ export function ProjectCard({ d, p, funder, invited }: { d: DemoData; p: Project
     <Link to={`/app/projects/${p.id}`} className="block group">
       <Card hover className="p-5 h-full">
         <div className="flex items-start justify-between gap-2"><div><div className="font-bold text-[17px] group-hover:text-blue-700 transition-colors">{p.name}</div><div className="text-xs text-ink-200 mt-1">{orgName(d, p.parties.find((x) => x.role === 'executor')?.orgId ?? '')} • {fmtDate(p.start)} – {fmtDate(p.end)}</div></div><Chip tone={st} dot>{sl}</Chip></div>
-        <div className="flex flex-wrap gap-1.5 mt-3">{p.parties.filter((x) => x.role === 'funder').map((x) => <Chip key={x.orgId} tone={x.status === 'active' ? 'cyan' : 'yellow'}>{orgName(d, x.orgId)}{x.status !== 'active' ? ' (مدعو)' : ''}</Chip>)}{p.imported && <Chip tone="violet">مستورد (محاكاة)</Chip>}</div>
+        <div className="flex flex-wrap gap-1.5 mt-3">{p.parties.filter((x) => x.role === 'funder').map((x) => <Chip key={x.orgId} tone={x.status === 'active' ? 'cyan' : 'yellow'}>{orgName(d, x.orgId)}{x.status !== 'active' ? ' (مدعو)' : ''}</Chip>)}{p.imported && <Chip tone="violet">مستورد</Chip>}</div>
         <div className="mt-4 flex items-center justify-between"><PulseRings d={d} pid={p.id} funder={funder} /><span className="text-blue-700 text-sm flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity">فتح<ChevronLeft size={16} /></span></div>
         <span className="sr-only">{owner.name}</span>
       </Card>

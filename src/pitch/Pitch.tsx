@@ -5,7 +5,6 @@ import { buildSeed } from '../data/seed';
 import * as W from '../workflows/workflows';
 import { buildReport, computeMetrics, readinessFor } from '../calculations/calc';
 import { resetDemo } from '../repositories/store';
-import { openGuide } from '../app/Shell';
 
 const SCENES = [
   { id: 'open', title: 'افتتاح', sec: 10 }, { id: 'problem', title: 'المشكلة', sec: 30 }, { id: 'workspace', title: 'مساحة مشتركة', sec: 25 },
@@ -13,7 +12,7 @@ const SCENES = [
   { id: 'report', title: 'التقرير المرحلي', sec: 30 }, { id: 'mcp', title: 'MCP والبريد', sec: 30 }, { id: 'vision', title: 'الرؤية والأثر', sec: 25 },
 ] as const;
 const rv = (d: number) => ({ '--d': `${d}s` } as React.CSSProperties);
-const tryApp = () => { resetDemo(); openGuide(); window.location.hash = '#/app'; };
+const tryApp = () => { resetDemo(); window.location.hash = '#/login'; };
 
 export default function Pitch() {
   const [i, setI] = useState(0); const [playing, setPlaying] = useState(false); const [dark, setDark] = useState(false);
@@ -211,7 +210,7 @@ function Vision() {
       <h2 className="rv text-4xl md:text-6xl font-black mt-5 leading-tight" style={rv(0.2)}>مُسند: من التقرير المنتظَر<br />إلى <span className="text-blue-300">متابعة مستمرة</span></h2>
       <div className="grid md:grid-cols-3 gap-4 mt-9 text-right">{[['الآن', 'ديمو تفاعلي صادق', 'منطق التنفيذ والتقارير والصلاحيات يعمل على حالة بيانات واحدة، دون خوادم.'], ['الاحتضان', 'تجربة ميدانية', 'اختبار مع جمعيات وداعمين حقيقيين، وقياس الوقت والتكرار بمنهجية موثقة.'], ['لاحقًا', 'تكامل وأمان إنتاجي', 'مصادقة وعزل بيانات وواجهات API وMCP مع الأنظمة التي تدعمها.']].map(([k, t, s], j) => <div key={k} className="rv rounded-3xl p-5 bg-white/10 border border-white/15" style={rv(0.5 + j * 0.2)}><Chip tone="blue" className="!bg-white/15 !text-white">{k}</Chip><div className="font-bold text-lg mt-3">{t}</div><p className="text-sm text-n-300 mt-1.5 leading-7">{s}</p></div>)}</div>
       <p className="rv text-sm text-n-400 mt-5 max-w-3xl mx-auto leading-7" style={rv(1.1)}>الأثر المتوقع فرضيات تُختبر في التجربة الميدانية (تقليل إعادة الإدخال، رؤية مبكرة للنواقص، ثقة أعلى بين الطرفين) — لا نعرض نسب توفير غير مثبتة. سياق السوق: نحو 7,200 منظمة غير ربحية في 2025 بحسب المركز الوطني لتنمية القطاع غير الربحي (يُتحقق منه قبل العرض النهائي).</p>
-      <div className="rv mt-7 flex flex-wrap justify-center gap-3" style={rv(1.3)}><button onClick={tryApp} className="h-14 px-9 rounded-full bg-blue-500 text-white text-lg font-bold hover:bg-blue-300 hover:text-ink-900 transition-colors shadow-lift">جرّب المنصة الآن</button><a href="#/app" className="h-14 px-7 rounded-full border border-white/30 grid place-items-center hover:bg-white/10 transition-colors">فتح التطبيق دون إعادة ضبط</a></div>
+      <div className="rv mt-7 flex flex-wrap justify-center gap-3" style={rv(1.3)}><button onClick={tryApp} className="h-14 px-9 rounded-full bg-blue-500 text-white text-lg font-bold hover:bg-blue-300 hover:text-ink-900 transition-colors shadow-lift">جرّب المنصة الآن</button><a href="#/login" className="h-14 px-7 rounded-full border border-white/30 grid place-items-center hover:bg-white/10 transition-colors">فتح التطبيق دون إعادة ضبط</a></div>
     </div>
   );
 }

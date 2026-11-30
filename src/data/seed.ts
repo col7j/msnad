@@ -1,17 +1,41 @@
-import type { DemoData, Activity, AccessPolicy, EvidenceKind } from '../domain/types';
+import type { DemoData, Activity, AccessPolicy, EvidenceKind, Hub, Participant } from '../domain/types';
 
 export const SCENARIO_NOW = '2026-12-01T10:00:00';
-export const DATA_VERSION = 3;
+export const DATA_VERSION = 4;
 const ALL_KINDS: EvidenceKind[] = ['photo', 'attendance', 'survey', 'invoice', 'material'];
-export const POLICY_FULL: AccessPolicy = { showFinance: true, evidenceKinds: ALL_KINDS, showUnapprovedActivities: true };
-export const POLICY_LIMITED: AccessPolicy = { showFinance: false, evidenceKinds: ['photo', 'attendance', 'survey'], showUnapprovedActivities: false };
+export const POLICY_FULL: AccessPolicy = { showFinance: true, evidenceKinds: ALL_KINDS, showUnapprovedActivities: true, showParticipants: false };
+export const POLICY_LIMITED: AccessPolicy = { showFinance: false, evidenceKinds: ['photo', 'attendance', 'survey'], showUnapprovedActivities: false, showParticipants: false };
 
 const act = (p: Partial<Activity> & Pick<Activity, 'id' | 'title' | 'date' | 'targetAttendees'>): Activity => ({
   projectId: 'p1', stageId: 's2', type: 'workshop', trainer: 'مدرب افتراضي', goal: '', plannedHours: 3,
   actualAttendees: null, hours: null, attendeeIds: [], evidenceIds: [], notes: '', status: 'planned', weight: 3,
-  assigneeId: 'u3', docLagDays: null, source: 'manual', attendeeStart: 0, ...p,
+  assigneeId: 'u3', docLagDays: null, source: 'manual', attendeeStart: 0, attendance: {}, location: 'قاعة التدريب — مقر الجمعية', ...p,
 });
 const range = (a: number, n: number) => Array.from({ length: n }, (_, i) => a + i);
+
+
+export const PASS_HASH = '9e6bd7c0566f53aba13c90efc852856e411bea5de1c52fca5da7743721897154'; // كلمة المرور الأولية للحسابات الجاهزة
+export const DEFAULT_PASSWORD = 'musnad2026';
+const FIRST = ['سارة','نورة','ريما','هند','جود','لينا','أروى','دانيا','مها','رهف','شهد','غادة','وجدان','إيمان','أسيل','ملاك','تالا','رغد','عبير','ميار','فهد','سلطان','تركي','بندر','ماجد','راكان','نايف','وليد','عمر','يوسف','خالد','فيصل','زياد','أنس','مازن','رياض','حمد','سعود','طلال','باسل'];
+const FAM = ['الشمري','القرني','الغامدي','البلوي','العنزي','الحازمي','المالكي','الزهراني','الدوسري','العتيبي','الحربي','السلمي','الجهني','المطيري','الرشيدي','الشهري','الغنام','البقمي','الفيفي','الصاعدي','اليامي','العمري','الخالدي','الناصر','الحمدان','الجريان','المنصور','الصالح','الهذلي','السبيعي'];
+const CITY = ['الرياض','جدة','المدينة المنورة','الدمام','أبها','تبوك'];
+export const CATEGORIES = ['باحث عن عمل', 'خريج جديد', 'طالب', 'موظف يرغب بالتطوير'];
+export const defaultHub = (): Hub => ({
+  welcome: 'أهلًا بك! هذا البرنامج التدريبي العملي صُمم ليؤهلك مهنيًا خطوة بعد خطوة. سجّل بياناتك، واختر الورش التي تناسبك، وتابع كل ما يخص البرنامج من هنا.',
+  location: 'مقر الجمعية — قاعة التدريب', phone: '0500000000', email: 'info@sullam.example',
+  bring: ['هويتك الشخصية', 'جهازك المحمول أو الحاسب المحمول', 'نسخة من سيرتك الذاتية إن وجدت'],
+  faqs: [
+    { q: 'هل البرنامج مجاني؟', a: 'نعم، المشاركة مجانية للمسجلين المقبولين.' },
+    { q: 'هل أستطيع التسجيل في ورش لاحقًا؟', a: 'نعم، من تبويب «تسجيلي» تستطيع إضافة ورش أخرى في أي وقت قبل موعدها.' },
+    { q: 'كيف يُسجَّل حضوري؟', a: 'يحضّر فريق البرنامج المشاركين بالاسم عند الدخول، وتجد سجل حضورك في «تسجيلي».' },
+    { q: 'من يطّلع على بياناتي؟', a: 'فريق الجمعية فقط. وبموافقتك قد تُشارَك قائمة المشاركين مع الجهة الداعمة لأغراض المتابعة والتقارير.' },
+  ],
+});
+export function makeParticipant(i: number, projectId = 'p1'): Participant {
+  return { id: i, projectId, name: `${FIRST[i % 40]} ${FAM[(i * 7 + 3 + Math.floor(i / 120) * 5) % 30]}`, phone: `05${String(50000000 + i * 137).padStart(8, '0')}`, city: CITY[i % 6], category: CATEGORIES[i % 4], consent: i % 11 !== 0, activityIds: [], createdAt: '2026-09-20T10:00:00', source: 'link' };
+}
+const REG: Record<string, [number, number]> = { w1: [0, 30], w2: [20, 30], w3: [36, 25], w4: [55, 30], w5: [75, 30], w6: [95, 30] };
+const range0 = (a: number, n: number) => Array.from({ length: n }, (_, i) => a + i);
 
 export function buildSeed(): DemoData {
   const activities: Activity[] = [
@@ -26,8 +50,15 @@ export function buildSeed(): DemoData {
     act({ id: 'x2', projectId: 'p3', stageId: 'q2', title: 'ورشة إنتاج الفيديو القصير', date: '2026-12-12', targetAttendees: 20, plannedHours: 4, assigneeId: 'u8', trainer: 'مدرب افتراضي' }),
   ];
 
+  const participants = range0(0, 150).map((i) => makeParticipant(i));
+  Object.entries(REG).forEach(([aid, [st, n]]) => range0(st, n).forEach((i) => participants[i].activityIds.push(aid)));
+  activities.forEach((a) => {
+    if (a.status !== 'approved') return;
+    const reg = REG[a.id] ? range0(REG[a.id][0], REG[a.id][1]) : [];
+    [...new Set([...reg, ...a.attendeeIds])].forEach((i) => (a.attendance[i] = a.attendeeIds.includes(i) ? 'present' : 'absent'));
+  });
   return {
-    version: DATA_VERSION, now: SCENARIO_NOW, currentUserId: 'u3',
+    version: DATA_VERSION, now: SCENARIO_NOW, currentUserId: '', participants,
     orgs: [
       { id: 'o-assoc1', name: 'جمعية سُلَّم المهارة', kind: 'association', description: 'جمعية افتراضية لتأهيل الشباب مهنيًا.', isFictional: true, color: '#6984ED' },
       { id: 'o-assoc2', name: 'جمعية دروب الإبداع', kind: 'association', description: 'جمعية افتراضية للمهارات الرقمية الإبداعية.', isFictional: true, color: '#895EF6' },
@@ -36,19 +67,19 @@ export function buildSeed(): DemoData {
       { id: 'o-musnad', name: 'فريق مسند', kind: 'platform', description: 'إدارة المنصة والدعم التشغيلي.', isFictional: true, color: '#1D1D39' },
     ],
     users: [
-      { id: 'u1', displayName: 'أمل المرزوق', title: 'مديرة الجمعية', orgId: 'o-assoc1', orgRole: 'executive', assignedProjectIds: [], persona: 'مدير الجمعية' },
-      { id: 'u2', displayName: 'نواف الحربي', title: 'مدير المشروع', orgId: 'o-assoc1', orgRole: 'projectManager', assignedProjectIds: ['p1', 'p2'], persona: 'مدير المشروع' },
-      { id: 'u3', displayName: 'لجين السبيعي', title: 'عضو الفريق التنفيذي', orgId: 'o-assoc1', orgRole: 'executor', assignedProjectIds: ['p1'], persona: 'المنفذ' },
-      { id: 'u4', displayName: 'ماجد التميمي', title: 'مسؤول متابعة — مدى التمكين', orgId: 'o-f1', orgRole: 'funderObserver', assignedProjectIds: ['p1', 'p2'], persona: 'مسؤول متابعة الداعم' },
-      { id: 'u5', displayName: 'دانة الفهد', title: 'المديرة التنفيذية — مدى التمكين', orgId: 'o-f1', orgRole: 'funderExecutive', assignedProjectIds: [], persona: 'مدير الداعم الأول' },
-      { id: 'u7', displayName: 'هيفاء العمري', title: 'المديرة التنفيذية — آفاق الأثر', orgId: 'o-f2', orgRole: 'funderExecutive', assignedProjectIds: [], persona: 'مدير الداعم الثاني' },
-      { id: 'u6', displayName: 'مشرف مسند', title: 'إدارة مسند', orgId: 'o-musnad', orgRole: 'platformAdmin', assignedProjectIds: [], persona: 'إدارة مسند' },
-      { id: 'u8', displayName: 'خالد الزهراني', title: 'مدير جمعية دروب الإبداع', orgId: 'o-assoc2', orgRole: 'executive', assignedProjectIds: ['p3'], persona: '' },
+      { id: 'u1', email: 'amal@sullam.example', passHash: PASS_HASH, displayName: 'أمل المرزوق', title: 'مديرة الجمعية', orgId: 'o-assoc1', orgRole: 'executive', assignedProjectIds: [], persona: 'مدير الجمعية' },
+      { id: 'u2', email: 'nawaf@sullam.example', passHash: PASS_HASH, displayName: 'نواف الحربي', title: 'مدير المشروع', orgId: 'o-assoc1', orgRole: 'projectManager', assignedProjectIds: ['p1', 'p2'], persona: 'مدير المشروع' },
+      { id: 'u3', email: 'lujain@sullam.example', passHash: PASS_HASH, displayName: 'لجين السبيعي', title: 'عضو الفريق التنفيذي', orgId: 'o-assoc1', orgRole: 'executor', assignedProjectIds: ['p1'], persona: 'المنفذ' },
+      { id: 'u4', email: 'majed@mada.example', passHash: PASS_HASH, displayName: 'ماجد التميمي', title: 'مسؤول متابعة — مدى التمكين', orgId: 'o-f1', orgRole: 'funderObserver', assignedProjectIds: ['p1', 'p2'], persona: 'مسؤول متابعة الداعم' },
+      { id: 'u5', email: 'dana@mada.example', passHash: PASS_HASH, displayName: 'دانة الفهد', title: 'المديرة التنفيذية — مدى التمكين', orgId: 'o-f1', orgRole: 'funderExecutive', assignedProjectIds: [], persona: 'مدير الداعم الأول' },
+      { id: 'u7', email: 'haifa@afaq.example', passHash: PASS_HASH, displayName: 'هيفاء العمري', title: 'المديرة التنفيذية — آفاق الأثر', orgId: 'o-f2', orgRole: 'funderExecutive', assignedProjectIds: [], persona: 'مدير الداعم الثاني' },
+      { id: 'u6', email: 'admin@musnad.example', passHash: PASS_HASH, displayName: 'مشرف مسند', title: 'إدارة مسند', orgId: 'o-musnad', orgRole: 'platformAdmin', assignedProjectIds: [], persona: 'إدارة مسند' },
+      { id: 'u8', email: 'khaled@duroob.example', passHash: PASS_HASH, displayName: 'خالد الزهراني', title: 'مدير جمعية دروب الإبداع', orgId: 'o-assoc2', orgRole: 'executive', assignedProjectIds: ['p3'], persona: '' },
     ],
     projects: [
       {
         id: 'p1', name: 'برنامج خطوة مهنية', purpose: 'تأهيل شباب الباحثين عن عمل بمهارات التقديم والمقابلة والعمل الحر عبر برنامج ورش تدريبية متتابعة.',
-        creatorOrgId: 'o-assoc1', ownerOrgId: 'o-assoc1', templateId: 'training', status: 'active', start: '2026-10-01', end: '2027-03-15', budget: 180000, demoData: true,
+        creatorOrgId: 'o-assoc1', ownerOrgId: 'o-assoc1', templateId: 'training', status: 'active', start: '2026-10-01', end: '2027-03-15', budget: 180000, demoData: true, registrationCode: 'khutwa-26', registrationOpen: true, hub: defaultHub(),
         targets: { workshops: 6, attendance: 175, beneficiaries: 100, hours: 17.5 },
         stages: [
           { id: 's1', name: 'التخطيط والتحضير', start: '2026-10-01', due: '2026-10-14' },
@@ -64,7 +95,7 @@ export function buildSeed(): DemoData {
       },
       {
         id: 'p2', name: 'برنامج مسار الإتقان', purpose: 'برنامج تدريبي مقترح من الداعم لرفع كفاءة الخريجين في المهارات المهنية الأساسية.',
-        creatorOrgId: 'o-f1', ownerOrgId: 'o-f1', templateId: 'training', status: 'invited', start: '2027-02-01', end: '2027-07-30', budget: 120000, demoData: true,
+        creatorOrgId: 'o-f1', ownerOrgId: 'o-f1', templateId: 'training', status: 'invited', start: '2027-02-01', end: '2027-07-30', budget: 120000, demoData: true, registrationCode: 'itqan-27', registrationOpen: false, hub: defaultHub(),
         targets: { workshops: 8, attendance: 240, beneficiaries: 120, hours: 24 },
         stages: [
           { id: 'r1', name: 'التخطيط والتحضير', start: '2027-02-01', due: '2027-02-20' },
@@ -78,7 +109,7 @@ export function buildSeed(): DemoData {
       },
       {
         id: 'p3', name: 'ورش الإبداع الرقمي', purpose: 'تدريب الشباب على إنتاج المحتوى الرقمي القصير.',
-        creatorOrgId: 'o-assoc2', ownerOrgId: 'o-assoc2', templateId: 'training', status: 'active', start: '2026-10-15', end: '2027-02-28', budget: 90000, demoData: true,
+        creatorOrgId: 'o-assoc2', ownerOrgId: 'o-assoc2', templateId: 'training', status: 'active', start: '2026-10-15', end: '2027-02-28', budget: 90000, demoData: true, registrationCode: 'ibdaa-26', registrationOpen: true, hub: defaultHub(),
         targets: { workshops: 4, attendance: 80, beneficiaries: 40, hours: 16 },
         stages: [
           { id: 'q1', name: 'التخطيط', start: '2026-10-15', due: '2026-10-31' },

@@ -50,7 +50,7 @@ export function Chip({ tone = 'neutral', children, dot, className }: { tone?: To
   const t: Record<Tone, string> = { neutral: 'bg-n-100 text-ink-500', blue: 'bg-blue-100/60 text-blue-900', green: 'bg-green-100 text-green-900', yellow: 'bg-yellow-100 text-orange-900', red: 'bg-red-100/60 text-red-900', violet: 'bg-violet-100/70 text-violet-900', cyan: 'bg-cyan-100/70 text-cyan-900', orange: 'bg-orange-100/70 text-orange-900' };
   return <span className={cx('inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-medium whitespace-nowrap', t[tone], className)}>{dot && <span className="h-1.5 w-1.5 rounded-full bg-current opacity-70" />}{children}</span>;
 }
-export const SimChip = ({ children = 'محاكاة' }: { children?: React.ReactNode }) => <Chip tone="violet" dot>{children}</Chip>;
+export const SimChip = ({ children = 'وضع الاختبار' }: { children?: React.ReactNode }) => <Chip tone="violet" dot>{children}</Chip>;
 
 export function Card({ className, children, hover, onClick, ...p }: React.HTMLAttributes<HTMLDivElement> & { hover?: boolean }) {
   return <div {...p} onClick={onClick} className={cx('bg-white rounded-2xl border border-n-200/80 shadow-card', hover && 'transition-all duration-200 hover:shadow-lift hover:-translate-y-0.5 cursor-pointer', className)}>{children}</div>;

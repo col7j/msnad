@@ -129,3 +129,30 @@ describe('MCP المحاكى', () => {
   });
 });
 describe('تقدم التنفيذ', () => { it('بداية السيناريو', () => { const d = fresh(); expect(executionUnits(d, 'p1').pct).toBeGreaterThan(30); }); });
+describe('المشاركون والتحضير بالأسماء', () => {
+  it('التسجيل عبر الرابط يضيف مشاركًا ويرفض الجوال الخاطئ وعدم الموافقة', () => {
+    const d = fresh(); const n = d.participants.length;
+    const id = W.registerParticipant(d, 'khutwa-26', { name: 'مها السالم', phone: '0511112222', city: 'جدة', category: 'طالب', consent: true, activityIds: ['w4', 'w5'] });
+    expect(d.participants.length).toBe(n + 1); expect(d.participants.find((x) => x.id === id)!.activityIds).toEqual(['w4', 'w5']);
+    expect(() => W.registerParticipant(d, 'khutwa-26', { name: 'مها السالم', phone: '123', city: '', category: '', consent: true, activityIds: [] })).toThrow(/الجوال/);
+    expect(() => W.registerParticipant(d, 'khutwa-26', { name: 'مها السالم', phone: '0511112223', city: '', category: '', consent: false, activityIds: [] })).toThrow(/الموافقة/);
+    expect(() => W.registerParticipant(d, 'bad', { name: 'مها السالم', phone: '0511112224', city: '', category: '', consent: true, activityIds: [] })).toThrow(/غير صالح/);
+    W.registerParticipant(d, 'khutwa-26', { name: 'مها السالم', phone: '0511112222', city: 'جدة', category: 'طالب', consent: true, activityIds: ['w6'] });
+    expect(d.participants.length).toBe(n + 1); // نفس الجوال: تحديث لا تكرار
+  });
+  it('تحضير بالأسماء ينعكس على الحضور والكشف', () => {
+    const d = fresh(); const reg = W.registeredFor(d, 'w4').map((x) => x.id);
+    W.documentActivity(d, 'u2', 'w4', { presentIds: reg.slice(0, 20), hours: 3, notes: '', evidence: [], approve: true });
+    const a = d.activities.find((x) => x.id === 'w4')!; expect(a.actualAttendees).toBe(20); expect(Object.values(a.attendance).filter((s) => s === 'absent')).toHaveLength(reg.length - 20);
+    expect(() => W.documentActivity(d, 'u2', 'w5', { presentIds: [99999], hours: 1, notes: '', evidence: [], approve: false })).toThrow();
+  });
+  it('الداعم لا يرى الكشف إلا بعد الموافقة، وبموافقة المشارك فقط وبجوال مخفي', () => {
+    const d = fresh(); expect(getProjectViewForActor(d, 'u7', 'p1')!.participants).toHaveLength(0);
+    const id = W.createRequest(d, 'u7', { projectId: 'p1', kind: 'roster', title: 'طلب كشف المشاركين', text: 'نرجو الكشف' });
+    W.resolveRequest(d, 'u2', id, 'accept');
+    const v = getProjectViewForActor(d, 'u7', 'p1')!; expect(v.rosterAccess).toBe(true);
+    expect(v.participants.length).toBeGreaterThan(0); expect(v.participants.every((x) => x.consent)).toBe(true);
+    expect(v.participants.every((x) => x.phone.includes('•••'))).toBe(true);
+    expect(getProjectViewForActor(d, 'u5', 'p1')!.participants).toHaveLength(0); // الداعم الآخر لم يُمنح
+  });
+});

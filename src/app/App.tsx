@@ -1,5 +1,8 @@
 import { Navigate, Route, Routes } from 'react-router-dom';
-import Shell from './Shell';
+import Shell, { Guard } from './Shell';
+import Login from '../pages/Login';
+import Join from '../pages/Join';
+import { PITCH_PATH } from './routes';
 import Dashboard from '../pages/Dashboard';
 import Projects, { NewProject } from '../pages/Projects';
 import ProjectPage from '../pages/ProjectPage';
@@ -11,9 +14,11 @@ import Pitch from '../pitch/Pitch';
 export default function App() {
   return (
     <Routes>
-      <Route path="/" element={<Pitch />} />
-      <Route path="/pitch" element={<Pitch />} />
-      <Route path="/app" element={<Shell />}>
+      <Route path="/" element={<Navigate to="/login" replace />} />
+      <Route path="/login" element={<Login />} />
+      <Route path="/join/:code" element={<Join />} />
+      <Route path={PITCH_PATH} element={<Pitch />} />
+      <Route path="/app" element={<Guard><Shell /></Guard>}>
         <Route index element={<Dashboard />} />
         <Route path="projects" element={<Projects />} />
         <Route path="projects/new" element={<NewProject />} />
@@ -23,7 +28,7 @@ export default function App() {
         <Route path="mail" element={<Mail />} />
         <Route path="integrations" element={<Integrations />} />
       </Route>
-      <Route path="*" element={<Navigate to="/app" replace />} />
+      <Route path="*" element={<Navigate to="/login" replace />} />
     </Routes>
   );
 }

@@ -32,5 +32,6 @@ export function actAndDeliver(fn: (d: DemoData) => string | void): Result {
   return r;
 }
 export const switchUser = (id: string) => act((d) => { d.currentUserId = id; });
-export const resetDemo = () => { useStore.setState(buildSeed(), true); };
+/** إعادة بيانات هذا الجهاز إلى حالتها الأصلية (تُبقي الجلسة الحالية إن أمكن). */
+export const resetDemo = (keepUser = false) => { const cur = useStore.getState().currentUserId; useStore.setState({ ...buildSeed(), currentUserId: keepUser ? cur : '' }, true); };
 export const getData = () => useStore.getState();

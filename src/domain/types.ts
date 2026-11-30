@@ -5,12 +5,13 @@ export type PartyRole = 'executor' | 'funder';
 export interface Organization { id: string; name: string; kind: OrgKind; description: string; isFictional: true; color: string }
 export interface User {
   id: string; displayName: string; title: string; orgId: string; orgRole: OrgRole;
-  assignedProjectIds: string[]; persona: string;
+  assignedProjectIds: string[]; persona: string; email: string; passHash: string;
 }
 export interface AccessPolicy {
   showFinance: boolean;
   evidenceKinds: EvidenceKind[]; // أنواع الأدلة المسموح للداعم برؤيتها
   showUnapprovedActivities: boolean;
+  showParticipants: boolean; // كشف المشاركين بالأسماء (بعد موافقة الجمعية)
 }
 export interface ProjectParty {
   orgId: string; role: PartyRole; status: 'active' | 'invited' | 'declined';
@@ -25,6 +26,7 @@ export interface Activity {
   actualAttendees: number | null; hours: number | null; attendeeIds: number[];
   evidenceIds: string[]; notes: string; status: ActivityStatus; weight: number;
   assigneeId: string; docLagDays: number | null; source: 'manual' | 'mcp-sim'; attendeeStart: number;
+  attendance: Record<number, 'present' | 'absent'>; location?: string;
   approvedBy?: string; approvedAt?: string;
 }
 export interface Task { id: string; projectId: string; stageId: string; activityId?: string; title: string; assigneeId: string; due: string; status: 'todo' | 'doing' | 'done' }
@@ -41,7 +43,7 @@ export interface Requirement {
   partyOrgId?: string; mandatory: boolean; state: ReqState; version: number; check: CheckKind;
   history: RequirementVersion[];
 }
-export type RequestKind = 'comment' | 'evidence' | 'requirement' | 'amendment';
+export type RequestKind = 'comment' | 'evidence' | 'requirement' | 'amendment' | 'roster';
 export type RequestState = 'open' | 'answered' | 'accepted' | 'revision_requested' | 'rejected' | 'closed';
 export interface RequestMsg { id: string; by: string; text: string; at: string }
 export interface RequestThread {
@@ -54,6 +56,12 @@ export interface Project {
   status: 'invited' | 'negotiating' | 'active' | 'closed'; start: string; end: string;
   stages: Stage[]; parties: ProjectParty[]; budget: number; demoData: true; imported?: boolean;
   targets: { workshops: number; attendance: number; beneficiaries: number; hours: number };
+  registrationCode: string; registrationOpen: boolean; hub: Hub;
+}
+export interface Hub { welcome: string; location: string; phone: string; email: string; bring: string[]; faqs: { q: string; a: string }[] }
+export interface Participant {
+  id: number; projectId: string; name: string; phone: string; email?: string; city: string; category: string;
+  consent: boolean; activityIds: string[]; createdAt: string; source: 'link' | 'manual' | 'walkin';
 }
 export type ReportStatus = 'draft' | 'overdue_incomplete' | 'approved' | 'sent';
 export interface ReportSchedule {
@@ -89,7 +97,7 @@ export interface IntegrationLog { id: string; integrationId?: string; at: string
 
 export interface DemoData {
   version: number; now: string; currentUserId: string; orgs: Organization[]; users: User[]; projects: Project[];
-  activities: Activity[]; tasks: Task[]; evidence: Evidence[]; expenses: Expense[]; surveys: Survey[];
+  participants: Participant[]; activities: Activity[]; tasks: Task[]; evidence: Evidence[]; expenses: Expense[]; surveys: Survey[];
   requirements: Requirement[]; requests: RequestThread[]; reports: ReportSchedule[]; audit: AuditEvent[];
   emails: Email[]; integrations: Integration[]; integrationLogs: IntegrationLog[]; tourDismissed?: boolean;
 }

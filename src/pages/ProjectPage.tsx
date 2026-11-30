@@ -12,13 +12,14 @@ import PulseTab from './project/PulseTab';
 import { ActivitiesTab, TasksTab } from './project/ActivitiesTasks';
 import { RequirementsTab, RequestsTab } from './project/Negotiation';
 import { PartiesTab, BudgetTab, EvidenceTab, LogTab } from './project/Others';
+import { ParticipantsTab } from './project/Participants';
 
-type TabId = 'pulse' | 'activities' | 'tasks' | 'requirements' | 'requests' | 'parties' | 'budget' | 'evidence' | 'log';
+type TabId = 'pulse' | 'activities' | 'tasks' | 'requirements' | 'requests' | 'parties' | 'budget' | 'evidence' | 'log' | 'participants';
 
 export default function ProjectPage() {
   const { id = '', tab } = useParams(); const nav = useNavigate(); const { d, me } = useMe();
   const v = getProjectViewForActor(d, me.id, id); const [edit, setEdit] = useState(false);
-  if (!v) return <Card className="p-8"><Empty icon={<Lock />} title="هذا المشروع غير متاح لحسابك" hint="الصلاحيات تمثيلية: بدّل الحساب أو ارجع للمشاريع." action={<Link to="/app/projects"><Button variant="secondary">المشاريع</Button></Link>} /></Card>;
+  if (!v) return <Card className="p-8"><Empty icon={<Lock />} title="هذا المشروع غير متاح لحسابك" hint="قد يكون الحساب الحالي لا يملك صلاحية الاطلاع. بدّل الحساب أو ارجع للمشاريع." action={<Link to="/app/projects"><Button variant="secondary">المشاريع</Button></Link>} /></Card>;
   const p = v.project; const [sl, st] = v.invited ? statusLabel.invited : statusLabel[p.status];
   const openReq = v.requests.filter((r) => r.state === 'open' || r.state === 'revision_requested').length;
   const pendingReq = v.requirements.filter((r) => r.state === 'proposed' || r.state === 'revision_requested').length;
@@ -28,6 +29,7 @@ export default function ProjectPage() {
     { id: 'tasks', label: v.isExecutorOnly ? 'مهامي' : 'المهام', show: v.side === 'executor' },
     { id: 'requirements', label: 'المتطلبات', badge: pendingReq, show: !v.isExecutorOnly && v.side !== 'platform' },
     { id: 'requests', label: 'الطلبات والملاحظات', badge: openReq, show: !v.isExecutorOnly && v.side !== 'platform' },
+    { id: 'participants', label: 'المشاركون', show: v.side !== 'platform' },
     { id: 'parties', label: 'الأطراف والاطلاع', show: !v.isExecutorOnly },
     { id: 'budget', label: 'الميزانية', show: !v.isExecutorOnly && v.side !== 'platform' },
     { id: 'evidence', label: 'التوثيق والأدلة', show: true },
@@ -41,7 +43,7 @@ export default function ProjectPage() {
       <Card className="p-5">
         <div className="flex flex-wrap items-start justify-between gap-4">
           <div className="min-w-0 flex-1">
-            <div className="flex items-center gap-2 flex-wrap mb-1"><Chip tone={st} dot>{sl}</Chip>{v.readOnly && <Chip tone="violet">عرض للدعم فقط — بلا صلاحية اعتماد</Chip>}{p.imported && <Chip tone="violet">مستورد (محاكاة)</Chip>}</div>
+            <div className="flex items-center gap-2 flex-wrap mb-1"><Chip tone={st} dot>{sl}</Chip>{v.readOnly && <Chip tone="violet">عرض للدعم فقط — بلا صلاحية اعتماد</Chip>}{p.imported && <Chip tone="violet">مستورد</Chip>}</div>
             <h1 className="text-2xl font-black">{p.name}</h1><p className="text-sm text-ink-500 mt-1 max-w-2xl leading-7">{p.purpose}</p>
             <div className="flex flex-wrap gap-1.5 mt-3"><Chip>{fmtDate(p.start)} ← {fmtDate(p.end)}</Chip>{v.parties.map((x) => <Chip key={x.orgId} tone={x.role === 'executor' ? 'blue' : 'cyan'}>{x.role === 'executor' ? 'منفذ: ' : 'داعم: '}{orgName(d, x.orgId)}{x.status === 'invited' ? ' (مدعو)' : ''}</Chip>)}</div>
           </div>
@@ -59,6 +61,7 @@ export default function ProjectPage() {
         {cur === 'tasks' && <TasksTab v={v} />}
         {cur === 'requirements' && <RequirementsTab v={v} />}
         {cur === 'requests' && <RequestsTab v={v} />}
+        {cur === 'participants' && <ParticipantsTab v={v} />}
         {cur === 'parties' && <PartiesTab v={v} />}
         {cur === 'budget' && <BudgetTab v={v} />}
         {cur === 'evidence' && <EvidenceTab v={v} />}

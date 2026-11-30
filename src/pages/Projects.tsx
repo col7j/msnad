@@ -54,7 +54,7 @@ export function NewProject() {
           {!cp.length && <p className="text-xs text-ink-200">يمكنك إنشاء المشروع دون دعوة الآن وإضافة الأطراف لاحقًا.</p>}</div>)}
         {step === 4 && (<div className="space-y-2 text-sm"><div className="font-bold text-lg">{f.name || '—'}</div><p className="text-ink-500">{f.purpose || 'لا وصف'}</p>
           <div className="flex flex-wrap gap-2"><Chip>{f.start} → {f.end}</Chip><Chip>{f.workshops} ورش</Chip><Chip>{f.attendance} حضور</Chip><Chip>{f.hours} ساعة</Chip><Chip>{f.budget.toLocaleString('ar-SA-u-nu-latn')} ريال</Chip></div>
-          <p className="text-ink-200">سيُنشأ المشروع بأربع مراحل ومتطلب أولي ونشاطين تجريبيين، {cp.length ? `وتُرسل دعوة إلى: ${cp.map((c) => d.orgs.find((o) => o.id === c)!.name).join('، ')}.` : 'دون دعوة أطراف الآن.'}</p></div>)}
+          <p className="text-ink-200">سيُنشأ المشروع بأربع مراحل ومتطلب أولي ونشاطين مبدئيين، {cp.length ? `وتُرسل دعوة إلى: ${cp.map((c) => d.orgs.find((o) => o.id === c)!.name).join('، ')}.` : 'دون دعوة أطراف الآن.'}</p></div>)}
         <div className="flex justify-between pt-2"><Button variant="ghost" icon={<ArrowRight size={16} />} disabled={step === 0} onClick={() => setStep(step - 1)}>السابق</Button>
           {step < 4 ? <Button disabled={(step === 1 && !!(errs.name || errs.end)) || (step === 2 && !!errs.workshops)} onClick={() => setStep(step + 1)}>التالي <ArrowLeft size={16} /></Button> : <Button size="lg" onClick={create}>إنشاء المشروع</Button>}</div>
       </Card>

@@ -1,17 +1,17 @@
-import type { Activity, AuditEvent, DemoData, Evidence, Expense, Project, ProjectParty, ReportSchedule, RequestThread, Requirement, Task, User } from '../domain/types';
+import type { Activity, AuditEvent, Participant, DemoData, Evidence, Expense, Project, ProjectParty, ReportSchedule, RequestThread, Requirement, Task, User } from '../domain/types';
 
 export type Side = 'executor' | 'funder' | 'platform';
 export interface ProjectView {
   project: Project; side: Side; user: User; orgId: string; party?: ProjectParty; policy: { showFinance: boolean };
   invited: boolean; canManage: boolean; isExecutorOnly: boolean; readOnly: boolean;
-  parties: ProjectParty[]; activities: Activity[]; tasks: Task[]; evidence: Evidence[]; expenses: Expense[] | null;
+  participants: Participant[]; rosterAccess: boolean; parties: ProjectParty[]; activities: Activity[]; tasks: Task[]; evidence: Evidence[]; expenses: Expense[] | null;
   requirements: Requirement[]; requests: RequestThread[]; reports: ReportSchedule[]; audit: AuditEvent[];
 }
 
 export const userById = (d: DemoData, id: string) => d.users.find((u) => u.id === id)!;
-export const currentUser = (d: DemoData) => userById(d, d.currentUserId);
+export const currentUser = (d: DemoData) => d.users.find((u) => u.id === d.currentUserId);
 
-/** هل يستطيع المستخدم رؤية المشروع (تمثيليًا)؟ */
+/** هل يستطيع المستخدم رؤية المشروع ؟ */
 export function canSeeProject(d: DemoData, u: User, p: Project): boolean {
   if (u.orgRole === 'platformAdmin') return true;
   const party = p.parties.find((x) => x.orgId === u.orgId);
@@ -38,6 +38,8 @@ export function getProjectViewForActor(d: DemoData, userId: string, projectId: s
   const showFinance = side === 'executor' ? true : side === 'funder' ? !!party!.policy.showFinance : false;
   const ownFunder = side === 'funder' ? user.orgId : null;
 
+  let participants = d.participants.filter((x) => x.projectId === p.id);
+  let rosterAccess = side === 'executor';
   let activities = d.activities.filter((a) => a.projectId === p.id);
   let tasks = d.tasks.filter((t) => t.projectId === p.id);
   let evidence = d.evidence.filter((e) => e.projectId === p.id);
@@ -52,10 +54,15 @@ export function getProjectViewForActor(d: DemoData, userId: string, projectId: s
     tasks = tasks.filter((t) => t.assigneeId === user.id);
     evidence = evidence.filter((e) => e.activityId && activities.some((a) => a.id === e.activityId));
     requirements = []; requests = []; reports = [];
+    participants = participants.filter((x) => x.activityIds.some((id) => activities.some((a) => a.id === id)));
   }
   if (side === 'funder') {
     const pol = party!.policy;
-    activities = activities.map((a) => (a.status === 'approved' || pol.showUnapprovedActivities ? a : { ...a, status: 'planned', actualAttendees: null, hours: null, attendeeIds: [], evidenceIds: [], notes: '', approvedBy: undefined, approvedAt: undefined }));
+    rosterAccess = !!pol.showParticipants;
+    const okIds = new Set(participants.filter((x) => x.consent).map((x) => x.id));
+    participants = rosterAccess ? participants.filter((x) => x.consent).map((x) => ({ ...x, phone: x.phone.slice(0, 2) + '•••••' + x.phone.slice(-3), email: undefined, activityIds: x.activityIds.filter((id) => activities.find((a) => a.id === id)?.status === 'approved') })) : [];
+    const strip = (a: Activity): Activity => ({ ...a, attendance: rosterAccess ? Object.fromEntries(Object.entries(a.attendance).filter(([k]) => okIds.has(+k))) as Activity['attendance'] : {}, attendeeIds: rosterAccess ? a.attendeeIds.filter((i) => okIds.has(i)) : [] });
+    activities = activities.map((a) => (a.status === 'approved' || pol.showUnapprovedActivities ? strip(a) : { ...a, status: 'planned', actualAttendees: null, hours: null, attendeeIds: [], attendance: {}, evidenceIds: [], notes: '', approvedBy: undefined, approvedAt: undefined }));
     tasks = [];
     evidence = evidence.filter((e) => e.audience === 'shared' && pol.evidenceKinds.includes(e.kind) && (!e.activityId || activities.find((a) => a.id === e.activityId)?.status === 'approved'));
     parties = parties.filter((x) => x.role === 'executor' || x.orgId === ownFunder).map((x) => (x.orgId === ownFunder ? x : { ...x, policy: { ...x.policy } }));
@@ -65,10 +72,10 @@ export function getProjectViewForActor(d: DemoData, userId: string, projectId: s
     audit = audit.filter((a) => a.visibility === 'shared' || (a.visibility === 'finance' && showFinance));
   }
   if (side === 'platform') {
-    tasks = []; evidence = evidence.filter((e) => e.audience === 'shared' && e.kind !== 'invoice');
+    tasks = []; participants = []; rosterAccess = false; activities = activities.map((a) => ({ ...a, attendance: {}, attendeeIds: [] })); evidence = evidence.filter((e) => e.audience === 'shared' && e.kind !== 'invoice');
     audit = audit.filter((a) => a.visibility === 'shared');
   }
   const expenses = showFinance && side !== 'platform' && !isExecutorOnly ? d.expenses.filter((e) => e.projectId === p.id) : null;
   const projectOut: Project = showFinance && !isExecutorOnly && side !== 'platform' ? p : { ...p, budget: 0 };
-  return { project: projectOut, side, user, orgId: user.orgId, party, policy: { showFinance: !!expenses }, invited, canManage, isExecutorOnly, readOnly: side === 'platform', parties, activities, tasks, evidence, expenses, requirements, requests, reports, audit };
+  return { project: projectOut, side, user, orgId: user.orgId, party, policy: { showFinance: !!expenses }, invited, canManage, isExecutorOnly, readOnly: side === 'platform', participants, rosterAccess, parties, activities, tasks, evidence, expenses, requirements, requests, reports, audit };
 }

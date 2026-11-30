@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, FileCheck2, Undo2, CheckCheck, ImagePlus, Users, Clock3 } from 'lucide-react';
+import { Plus, FileCheck2, Undo2, CheckCheck, ImagePlus, Users, Clock3, UserPlus } from 'lucide-react';
+import { CATEGORIES } from '../../data/seed';
 import { Button, Card, Chip, Empty, Field, Input, Modal, Select, Textarea, Check, fmtDate, SectionTitle, cx } from '../../components/ui';
 import type { Activity, EvidenceKind } from '../../domain/types';
 import type { ProjectView } from '../../permissions/view';
@@ -29,12 +30,12 @@ export function ActivitiesTab({ v }: { v: ProjectView }) {
               <ul className="divide-y divide-n-200">{acts.map((a) => (
                 <li key={a.id} className={cx('p-4 md:px-5 flex flex-col gap-3', a.status === 'approved' && 'bg-white')}>
                   <div className="flex flex-wrap items-start gap-3">
-                    <div className="flex-1 min-w-56"><div className="flex items-center gap-2 flex-wrap"><span className="font-bold">{a.title}</span><ActivityStatus a={a} />{a.source === 'mcp-sim' && <Chip tone="violet">مستورد (محاكاة)</Chip>}{a.date <= d.now.slice(0, 10) && a.status === 'planned' && <Chip tone="red" dot>مستحق التوثيق</Chip>}</div>
+                    <div className="flex-1 min-w-56"><div className="flex items-center gap-2 flex-wrap"><span className="font-bold">{a.title}</span><ActivityStatus a={a} />{a.source === 'mcp-sim' && <Chip tone="violet">مستورد</Chip>}{a.date <= d.now.slice(0, 10) && a.status === 'planned' && <Chip tone="red" dot>مستحق التوثيق</Chip>}</div>
                       <div className="text-xs text-ink-200 mt-1 flex flex-wrap gap-x-4 gap-y-1"><span className="flex items-center gap-1"><Clock3 size={12} />{fmtDate(a.date)}</span>{v.side === 'executor' && <span>المسؤول: {userName(d, a.assigneeId)}</span>}<span>{a.trainer}</span></div>{a.goal && <p className="text-[13px] text-ink-500 mt-1.5">{a.goal}</p>}</div>
                     <div className="flex items-center gap-5 text-sm"><div className="text-center"><div className="text-lg font-bold num">{a.actualAttendees ?? '—'}<span className="text-xs text-ink-200 font-normal"> / {a.targetAttendees}</span></div><div className="text-[11px] text-ink-200 flex items-center gap-1 justify-center"><Users size={11} />الحضور</div></div><div className="text-center"><div className="text-lg font-bold num">{a.hours ?? '—'}<span className="text-xs text-ink-200 font-normal"> / {a.plannedHours}</span></div><div className="text-[11px] text-ink-200">ساعات</div></div></div>
                   </div>
                   <div className="flex flex-wrap items-center gap-2">
-                    {canDoc(a) && <Button size="sm" icon={<FileCheck2 size={14} />} onClick={() => setDoc(a)}>{a.status === 'submitted' ? 'تعديل التوثيق' : 'توثيق النشاط'}</Button>}
+                    {canDoc(a) && <Button size="sm" icon={<FileCheck2 size={14} />} onClick={() => setDoc(a)}>{a.status === 'submitted' ? 'تعديل التحضير' : 'تحضير وتوثيق'}</Button>}
                     {v.canManage && a.status === 'submitted' && <><Button size="sm" variant="soft" icon={<CheckCheck size={14} />} onClick={() => run(act((x) => W.approveActivity(x, me.id, a.id)), 'اعتُمد التوثيق — تحدّثت المؤشرات والتقارير')}>اعتماد</Button><Button size="sm" variant="secondary" icon={<Undo2 size={14} />} onClick={() => run(act((x) => W.returnActivity(x, me.id, a.id, 'يرجى استكمال المرفقات')), 'أُعيد للتعديل')}>إرجاع</Button></>}
                     {v.side === 'funder' && a.status === 'approved' && <Button size="sm" variant="secondary" icon={<ImagePlus size={14} />} onClick={() => setReqFor(a)}>اطلب دليلًا</Button>}
                     {v.evidence.filter((e) => e.activityId === a.id).map((e) => <Chip key={e.id} tone="neutral">{{ photo: 'صور', attendance: 'قائمة حضور', survey: 'استبانة', invoice: 'فاتورة', material: 'مواد' }[e.kind]}</Chip>)}
@@ -53,20 +54,32 @@ export function ActivitiesTab({ v }: { v: ProjectView }) {
 
 function DocModal({ a, v, onClose }: { a: Activity; v: ProjectView; onClose: () => void }) {
   const { d, me } = useMe();
-  const [n, setN] = useState<string>(a.actualAttendees?.toString() ?? ''); const [h, setH] = useState<string>((a.hours ?? a.plannedHours).toString()); const [notes, setNotes] = useState(a.notes);
-  const [ev, setEv] = useState<Record<string, boolean>>({ attendance: true, photo: true, survey: false });
-  const num = Number(n); const nOk = n !== '' && Number.isInteger(num) && num >= 0 && num <= 500; const hOk = Number(h) >= 0 && Number(h) <= 24 && h !== '';
+  const roster = d.participants.filter((x) => x.activityIds.includes(a.id));
+  const [present, setPresent] = useState<Set<number>>(() => new Set(Object.entries(a.attendance).filter(([, s]) => s === 'present').map(([k]) => +k)));
+  const [q, setQ] = useState(''); const [h, setH] = useState<string>((a.hours ?? a.plannedHours).toString()); const [notes, setNotes] = useState(a.notes);
+  const [ev, setEv] = useState<Record<string, boolean>>({ photo: true, survey: false }); const [walk, setWalk] = useState(false); const [w, setW] = useState({ name: '', phone: '', consent: true });
+  const hOk = Number(h) >= 0 && Number(h) <= 24 && h !== '';
+  const shown = roster.filter((x) => !q || x.name.includes(q) || x.phone.includes(q));
   const base = sum(approvedActs(d, a.projectId).filter((x) => x.id !== a.id).map((x) => x.actualAttendees ?? 0));
-  const save = (approve: boolean) => { const ok = run(act((x) => W.documentActivity(x, me.id, a.id, { attendees: num, hours: Number(h), notes, evidence: (Object.keys(ev).filter((k) => ev[k]) as EvidenceKind[]), approve })), approve && v.canManage ? 'وُثّق واعتُمد النشاط — انعكس على كل اللوحات' : 'أُرسل التوثيق للاعتماد'); if (ok) onClose(); };
+  const flip = (id: number, on: boolean) => setPresent((s) => { const n = new Set(s); on ? n.add(id) : n.delete(id); return n; });
+  const addWalk = () => { let nid = -1; if (run(act((x) => { nid = W.addParticipantManual(x, me.id, a.projectId, { name: w.name, phone: w.phone, city: '', category: CATEGORIES[0], consent: w.consent, activityIds: [a.id] }, 'walkin'); }), 'أُضيف المشارك وسُجّل حضوره')) { flip(nid, true); setW({ name: '', phone: '', consent: true }); setWalk(false); } };
+  const save = (approve: boolean) => { const ok = run(act((x) => W.documentActivity(x, me.id, a.id, { presentIds: [...present], hours: Number(h), notes, evidence: (Object.keys(ev).filter((k) => ev[k]) as EvidenceKind[]), approve })), approve && v.canManage ? 'حُضّر الحضور واعتُمد — انعكس على كل اللوحات' : 'أُرسل التحضير للاعتماد'); if (ok) onClose(); };
   return (
-    <Modal open onClose={onClose} title={`توثيق: ${a.title}`} footer={<><Button variant="ghost" onClick={onClose}>إلغاء</Button><Button variant={v.canManage ? 'secondary' : 'primary'} disabled={!nOk || !hOk} onClick={() => save(false)}>إرسال للاعتماد</Button>{v.canManage && <Button disabled={!nOk || !hOk} onClick={() => save(true)}>حفظ واعتماد</Button>}</>}>
+    <Modal open onClose={onClose} wide title={`تحضير: ${a.title}`} footer={<><Button variant="ghost" onClick={onClose}>إلغاء</Button><Button variant={v.canManage ? 'secondary' : 'primary'} disabled={!hOk} onClick={() => save(false)}>إرسال للاعتماد</Button>{v.canManage && <Button disabled={!hOk} onClick={() => save(true)}>حفظ واعتماد</Button>}</>}>
       <div className="space-y-4">
-        <div className="grid grid-cols-2 gap-3"><Field label={`عدد الحضور الفعلي (المستهدف ${a.targetAttendees})`} error={n !== '' && !nOk ? 'أدخل عددًا صحيحًا بين 0 و500' : undefined}><Input inputMode="numeric" value={n} onChange={(e) => setN(e.target.value)} autoFocus placeholder="مثال: 26" /></Field>
-          <Field label="ساعات التدريب" error={!hOk ? 'قيمة غير صالحة' : undefined}><Input inputMode="decimal" value={h} onChange={(e) => setH(e.target.value)} /></Field></div>
-        <div><div className="text-[13px] font-medium text-ink-500 mb-2">الأدلة المرفقة (تمثيلية)</div><div className="space-y-2"><Check checked={ev.attendance} onChange={(c) => setEv({ ...ev, attendance: c })} label="قائمة الحضور" /><Check checked={ev.photo} onChange={(c) => setEv({ ...ev, photo: c })} label="صور توثيق الورشة" /><Check checked={ev.survey} onChange={(c) => setEv({ ...ev, survey: c })} label="نماذج تقييم المشاركين" /></div></div>
+        <div className="flex flex-wrap items-center gap-2 text-sm"><Chip tone="green" dot>حاضر: {present.size}</Chip><Chip tone="neutral" dot>غائب: {Math.max(0, roster.filter((x) => !present.has(x.id)).length)}</Chip><Chip tone="blue">المسجلون: {roster.length}</Chip><span className="text-xs text-ink-200">المستهدف {a.targetAttendees}</span></div>
+        <div className="flex flex-col sm:flex-row gap-2"><Input placeholder="ابحث بالاسم أو الجوال" value={q} onChange={(e) => setQ(e.target.value)} /><div className="flex gap-2 shrink-0"><Button size="sm" variant="secondary" onClick={() => setPresent(new Set(roster.map((x) => x.id)))}>الكل حاضر</Button><Button size="sm" variant="ghost" onClick={() => setPresent(new Set())}>مسح</Button><Button size="sm" variant="soft" icon={<UserPlus size={14} />} onClick={() => setWalk(!walk)}>مشارك جديد</Button></div></div>
+        {walk && <div className="rounded-2xl bg-n-50 p-3.5 space-y-2.5 anim-up"><div className="grid sm:grid-cols-2 gap-2.5"><Input placeholder="الاسم الكامل" value={w.name} onChange={(e) => setW({ ...w, name: e.target.value })} /><Input dir="ltr" className="text-left" inputMode="tel" placeholder="05XXXXXXXX" value={w.phone} onChange={(e) => setW({ ...w, phone: e.target.value })} /></div><Check checked={w.consent} onChange={(c) => setW({ ...w, consent: c })} label="أكّد المشارك موافقته على معالجة بياناته" /><Button size="sm" disabled={!w.name.trim() || !w.phone.trim()} onClick={addWalk}>تسجيل وتحضير</Button></div>}
+        <ul className="rounded-2xl border border-n-200 divide-y divide-n-200 max-h-[44vh] overflow-y-auto scroll-thin">
+          {shown.length === 0 && <li className="p-6 text-center text-sm text-ink-200">لا مسجلين في هذه الورشة بعد. شارك رابط التسجيل أو أضف مشاركًا.</li>}
+          {shown.map((x) => { const on = present.has(x.id); return (
+            <li key={x.id} className={cx('flex items-center gap-3 px-3.5 py-2.5 transition-colors', on && 'bg-green-100/30')}><div className="flex-1 min-w-0"><div className="text-sm font-medium truncate">{x.name}</div><div className="text-[11.5px] text-ink-200 num" dir="ltr" style={{ textAlign: 'right' }}>{x.phone}</div></div>
+              <div className="flex rounded-full bg-n-100 p-0.5 shrink-0" role="group" aria-label={`حضور ${x.name}`}><button onClick={() => flip(x.id, true)} aria-pressed={on} className={cx('h-9 px-3.5 rounded-full text-[13px] font-medium transition-colors', on ? 'bg-green-700 text-white' : 'text-ink-500')}>حاضر</button><button onClick={() => flip(x.id, false)} aria-pressed={!on} className={cx('h-9 px-3.5 rounded-full text-[13px] font-medium transition-colors', !on ? 'bg-white shadow-sm text-ink-900' : 'text-ink-500')}>غائب</button></div></li>); })}
+        </ul>
+        <div className="grid sm:grid-cols-2 gap-3"><Field label="ساعات التدريب" error={!hOk ? 'قيمة غير صالحة' : undefined}><Input inputMode="decimal" value={h} onChange={(e) => setH(e.target.value)} /></Field><div><div className="text-[13px] font-medium text-ink-500 mb-2">مرفقات التوثيق</div><div className="space-y-2"><Check checked={ev.photo} onChange={(c) => setEv({ ...ev, photo: c })} label="صور توثيق الورشة" /><Check checked={ev.survey} onChange={(c) => setEv({ ...ev, survey: c })} label="نماذج تقييم المشاركين" /></div></div></div>
         <Field label="ملاحظات"><Textarea value={notes} onChange={(e) => setNotes(e.target.value)} placeholder="أبرز ما حدث في الورشة…" /></Field>
-        {nOk && <div className="rounded-xl bg-blue-100/40 p-3 text-sm flex items-center gap-2"><CheckCheck size={16} className="text-blue-700" />بعد الاعتماد يصبح مجموع الحضور المعتمد <b className="num">{base + num}</b> بدل <b className="num">{base}</b> — وتتحدث لوحة كل داعم ومسودات التقارير.</div>}
-        <p className="text-xs text-ink-200">{v.canManage ? 'بصفتك مديرًا يمكنك الاعتماد مباشرة.' : 'ستصل الورشة إلى مدير المشروع للاعتماد؛ ولا تُحتسب في المؤشرات قبله.'}</p>
+        <div className="rounded-xl bg-blue-100/40 p-3 text-sm flex items-center gap-2"><CheckCheck size={16} className="text-blue-700 shrink-0" />بعد الاعتماد يصبح مجموع الحضور المعتمد <b className="num">{base + present.size}</b> بدل <b className="num">{base}</b>، وتتحدث لوحة كل داعم والتقارير، ويُحفظ كشف الحضور بالأسماء.</div>
+        <p className="text-xs text-ink-200">{v.canManage ? 'بصفتك مديرًا يمكنك الاعتماد مباشرة.' : 'سيصل التحضير إلى مدير المشروع للاعتماد؛ ولا يُحتسب في المؤشرات قبله.'}</p>
       </div>
     </Modal>
   );

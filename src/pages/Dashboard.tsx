@@ -23,14 +23,14 @@ export default function Dashboard() {
   return (
     <div className="space-y-6 anim-up">
       <div className="flex flex-wrap items-end justify-between gap-3">
-        <div><div className="flex items-center gap-2 mb-1"><Chip tone="blue">{ROLE_LABEL[me.orgRole]}</Chip><span className="text-xs text-ink-200">تاريخ السيناريو: {fmtDate(d.now)}</span></div>
+        <div><div className="flex items-center gap-2 mb-1"><Chip tone="blue">{ROLE_LABEL[me.orgRole]}</Chip><span className="text-xs text-ink-200">{fmtDate(d.now)}</span></div>
           <h1 className="text-2xl md:text-3xl font-black">أهلًا {me.displayName.split(' ')[0]}</h1><p className="text-ink-200 mt-1">{org.name} — {isAdmin ? 'لوحة التشغيل والدعم' : isFunder ? 'لوحة المتابعة للجهة الداعمة' : me.orgRole === 'executor' ? 'مهامك وأنشطتك اليوم' : 'لوحة إدارة المشاريع'}</p></div>
         {!isAdmin && me.orgRole !== 'executor' && me.orgRole !== 'funderObserver' && <Link to="/app/projects/new"><Button icon={<Plus size={16} />}>مشروع جديد</Button></Link>}
       </div>
 
       {isAdmin && (
         <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-          {[['الجهات', d.orgs.length - 1, Building2], ['المشاريع', d.projects.length, FolderKanban], ['الربط التجريبي', d.integrations.length, Plug], ['رسائل محاكاة', d.emails.length, Mail]].map(([l, v, I]: any) => (
+          {[['الجهات', d.orgs.length - 1, Building2], ['المشاريع', d.projects.length, FolderKanban], ['الربط', d.integrations.length, Plug], ['الرسائل', d.emails.length, Mail]].map(([l, v, I]: any) => (
             <Card key={l} className="p-4 flex items-center gap-3"><div className="h-10 w-10 rounded-xl bg-blue-100/60 grid place-items-center text-blue-700"><I size={20} /></div><div><div className="text-2xl font-bold num">{v}</div><div className="text-xs text-ink-200">{l}</div></div></Card>
           ))}
           <Card className="p-4 col-span-2 md:col-span-4 flex gap-3 items-start bg-violet-100/40 border-violet-100"><ShieldCheck className="text-violet-700 mt-0.5" /><p className="text-sm leading-7">دور إدارة مسند: دعم وتشغيل ومراجعة جودة النظام. <b>لا تملك صلاحية الاعتماد نيابة عن الجمعيات أو الداعمين</b>، ولا ترى الماليات ولا الأدلة المحجوبة.</p></Card>
