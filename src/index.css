@@ -1,0 +1,61 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@font-face { font-family: 'Thmanyah Sans'; font-weight: 300; font-display: swap; src: url('./assets/fonts/thmanyahsans-Light.woff2') format('woff2'); }
+@font-face { font-family: 'Thmanyah Sans'; font-weight: 400; font-display: swap; src: url('./assets/fonts/thmanyahsans-Regular.woff2') format('woff2'); }
+@font-face { font-family: 'Thmanyah Sans'; font-weight: 500; font-display: swap; src: url('./assets/fonts/thmanyahsans-Medium.woff2') format('woff2'); }
+@font-face { font-family: 'Thmanyah Sans'; font-weight: 700; font-display: swap; src: url('./assets/fonts/thmanyahsans-Bold.woff2') format('woff2'); }
+@font-face { font-family: 'Thmanyah Sans'; font-weight: 900; font-display: swap; src: url('./assets/fonts/thmanyahsans-Black.woff2') format('woff2'); }
+
+:root {
+  --blue-500: #6984ED; --blue-700: #4461D7; --ink-900: #1D1D39; --ink-500: #494E6B; --ink-200: #737492;
+  --surface-0: #F6F7FB; --surface-1: #F9FAFC; --card: #fff; --border: #E7EAF1;
+  --ease: cubic-bezier(.22,.9,.3,1);
+}
+html { scroll-behavior: smooth; }
+body { margin: 0; font-family: 'Thmanyah Sans', system-ui, sans-serif; color: var(--ink-900); background: var(--surface-0); -webkit-font-smoothing: antialiased; }
+button, input, select, textarea { font-family: inherit; }
+.page-wash { background: radial-gradient(1100px 520px at 85% -10%, rgba(195,207,249,.55), transparent 70%), radial-gradient(800px 420px at 0% 0%, rgba(213,201,251,.35), transparent 70%), var(--surface-0); }
+.num { font-variant-numeric: tabular-nums; }
+.focus-ring:focus-visible, button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible { outline: 2px solid var(--blue-500); outline-offset: 2px; }
+.scroll-thin::-webkit-scrollbar { width: 8px; height: 8px } .scroll-thin::-webkit-scrollbar-thumb { background: #D6DFE8; border-radius: 8px }
+
+@keyframes fadeUp { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
+@keyframes pop { from { opacity: 0; transform: scale(.97) } to { opacity: 1; transform: none } }
+@keyframes slideIn { from { transform: translateX(-24px); opacity: 0 } to { transform: none; opacity: 1 } }
+@keyframes pulseRing { 0% { box-shadow: 0 0 0 0 rgba(105,132,237,.45) } 100% { box-shadow: 0 0 0 14px rgba(105,132,237,0) } }
+@keyframes flash { 0% { background: #B9F8DD } 100% { background: transparent } }
+@keyframes float { 0%,100% { transform: translateY(0) rotate(var(--r,0deg)) } 50% { transform: translateY(-10px) rotate(var(--r,0deg)) } }
+@keyframes spin { to { transform: rotate(360deg) } }
+.anim-up { animation: fadeUp .5s var(--ease) both } .anim-pop { animation: pop .25s var(--ease) both } .anim-slide { animation: slideIn .3s var(--ease) both }
+.flash { animation: flash 1.6s ease-out }
+.pulse-dot { animation: pulseRing 1.8s infinite }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .001ms !important; animation-iteration-count: 1 !important; transition-duration: .001ms !important; scroll-behavior: auto !important } }
+
+@media print {
+  body { background: #fff }
+  .no-print { display: none !important }
+  .print-only { display: block !important }
+  .print-area { box-shadow: none !important; border: 0 !important; margin: 0 !important; max-width: none !important }
+  @page { margin: 14mm }
+}
+.print-only { display: none }
+
+/* ---------- Pitch ---------- */
+.pitch { position: fixed; inset: 0; overflow: hidden; background: #F6F7FB; }
+.scene { position: absolute; inset: 0; display: grid; place-items: center; padding: 72px 28px 84px; opacity: 0; visibility: hidden; transform: scale(.985); filter: blur(6px); transition: opacity .7s var(--ease), transform .8s var(--ease), filter .7s var(--ease), visibility 0s .7s; overflow-y: auto; }
+.scene.on { opacity: 1; visibility: visible; transform: none; filter: none; transition-delay: 0s; z-index: 2; }
+.scene .rv { opacity: 0; transform: translateY(26px); transition: opacity .7s var(--ease), transform .8s var(--ease); transition-delay: 0s; }
+.scene.on .rv { opacity: 1; transform: none; transition-delay: var(--d, .15s); }
+.scene .rv-x { opacity: 0; transform: translateX(-40px); transition: opacity .7s var(--ease), transform .8s var(--ease); }
+.scene.on .rv-x { opacity: 1; transform: none; transition-delay: var(--d, .15s); }
+.scene .draw { stroke-dasharray: 600; stroke-dashoffset: 600; transition: stroke-dashoffset 1.4s var(--ease); }
+.scene.on .draw { stroke-dashoffset: 0; transition-delay: var(--d, .4s); }
+.blob { position: absolute; border-radius: 999px; filter: blur(70px); opacity: .55; animation: float 9s ease-in-out infinite; pointer-events: none; }
+.paper { animation: float 5s ease-in-out infinite; }
+@keyframes travel { 0% { offset-distance: 0%; opacity: 0 } 10% { opacity: 1 } 90% { opacity: 1 } 100% { offset-distance: 100%; opacity: 0 } }
+@keyframes dash { to { stroke-dashoffset: -24 } }
+.flow-line { stroke-dasharray: 6 6; animation: dash 1s linear infinite; }
+.glass { background: rgba(255,255,255,.72); backdrop-filter: blur(14px); border: 1px solid rgba(255,255,255,.9); box-shadow: 0 1px 2px rgba(29,29,57,.04), 0 24px 60px -24px rgba(68,97,215,.28); }
