@@ -1,5 +1,6 @@
 import type { Activity, DemoData, Metric, Project, ReadinessItem, ReportContent, ReportSchedule, ReportStatus, Requirement } from '../domain/types';
 
+const arDays = (n: number) => (n === 1 ? 'يوم' : n === 2 ? 'يومان' : n <= 10 ? `${n} أيام` : `${n} يومًا`);
 export const day = (s: string) => s.slice(0, 10);
 export const sum = (a: number[]) => a.reduce((x, y) => x + y, 0);
 export const pctOf = (v: number, t: number) => (t > 0 ? Math.min(100, Math.round((v / t) * 100)) : 0);
@@ -116,12 +117,12 @@ export function buildReport(d: DemoData, r: ReportSchedule): ReportContent {
   const challenges: string[] = [];
   acts.filter((a) => a.status !== 'approved' && day(a.date) <= day(d.now)).forEach((a) => challenges.push(`لم يكتمل اعتماد توثيق «${a.title}» حتى تاريخ إعداد التقرير.`));
   ap.filter((a) => (a.actualAttendees ?? 0) < a.targetAttendees * 0.85).forEach((a) => challenges.push(`حضور «${a.title}» ${a.actualAttendees} من ${a.targetAttendees} مستهدف.`));
-  rd.missing.forEach((m) => challenges.push(`بند ناقص: ${m.title}.`));
+  rd.missing.forEach((m) => { const left = daysBetween(d.now, r.dueAt); challenges.push(`بند ناقص: ${m.title} — المسؤول: ${userName(d, m.owner)} — ${left > 0 ? `الاستحقاق بعد ${arDays(left)}` : left === 0 ? 'الاستحقاق اليوم' : `متأخر ${arDays(-left)}`}.`); });
   if (!challenges.length) challenges.push('لا توجد تحديات مسجلة في الفترة.');
   const upcoming = actsOf(d, r.projectId).filter((a) => a.status !== 'approved' && day(a.date) > day(d.now)).slice(0, 3);
   return {
     reportId: r.id, projectId: r.projectId, funderOrgId: r.funderOrgId, generatedAt: d.now, scope: `بيانات معتمدة فقط • الفترة ${r.periodStart} إلى ${r.periodEnd} • مُرشّحة بحسب سياسة اطلاع ${orgName(d, r.funderOrgId)}`,
-    summary: `خلال الفترة نُفذت ${ap.length} من ${acts.length} أنشطة مخططة بإجمالي ${att} مرة حضور و${uniqueBeneficiaries(ap)} مستفيدًا فريدًا و${sum(ap.map((a) => a.hours ?? 0))} ساعة تدريب. تقدم التنفيذ ${ex.pct}% وجاهزية هذا التقرير ${rd.pct}%.`,
+    summary: `خلال الفترة نُفذت ${ap.length} من ${acts.length} أنشطة مخططة بإجمالي ${att} مرة حضور و${uniqueBeneficiaries(ap)} مستفيدًا فريدًا و${sum(ap.map((a) => a.hours ?? 0))} ساعة تدريب. تقدم التنفيذ ${ex.pct}% وجاهزية هذا التقرير ${rd.pct}%. الأرقام محسوبة من سجلات حضور بالأسماء.`,
     progress: ex.pct,
     stages: p.stages.map((s) => ({ name: s.name, pct: executionUnits(d, r.projectId, s.id).pct })),
     activities: acts.map((a) => ({ id: a.id, title: a.title, date: a.date, target: a.targetAttendees, status: reveal(a) ? a.status : 'planned', attendees: reveal(a) ? a.actualAttendees : null, hours: reveal(a) ? a.hours : null })),

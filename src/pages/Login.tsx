@@ -54,6 +54,7 @@ export default function Login() {
           <div className="grid sm:grid-cols-2 gap-2">{quick.map((u) => (
             <button key={u.id} onClick={() => { loginAs(u.id); go(); }} className="group flex items-center gap-3 text-right rounded-2xl bg-white border border-n-200 px-3 py-2.5 hover:border-blue-300 hover:shadow-lift transition-all"><Avatar name={u.displayName} color={d.orgs.find((o) => o.id === u.orgId)?.color} size={36} /><span className="min-w-0 flex-1"><span className="block text-sm font-bold truncate">{u.displayName}</span><span className="block text-[11.5px] text-ink-200 truncate">{ROLE_LABEL[u.orgRole]} • {d.orgs.find((o) => o.id === u.orgId)?.name}</span></span><ChevronLeft size={16} className="text-n-500 group-hover:text-blue-700" /></button>))}</div>
           <p className="text-[11.5px] text-ink-200 mt-3 leading-6">كلمة المرور للحسابات الجاهزة: <b dir="ltr" className="num">{DEFAULT_PASSWORD}</b> — والبريد ظاهر في بطاقة كل حساب عند الضغط عليها.</p></section>
+        <p className="text-[11px] text-ink-200 mt-5 leading-6">نسخة تجريبية: جميع الجهات والأسماء والأرقام افتراضية، وبُنيت بمساعدة أدوات ذكاء اصطناعي بإشراف الفريق.</p>
       </main>
       <Toasts />
     </div>
