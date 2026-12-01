@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { create } from 'zustand';
 import { X, CheckCircle2, AlertTriangle, Info } from 'lucide-react';
 import type { Metric } from '../domain/types';
@@ -83,28 +84,28 @@ export function Toggle({ on, onChange, label }: { on: boolean; onChange: (v: boo
 export function Modal({ open, onClose, title, children, wide, footer }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode; wide?: boolean; footer?: React.ReactNode }) {
   useEffect(() => { if (!open) return; const f = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [open, onClose]);
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-[80] grid place-items-center p-4 no-print" role="dialog" aria-modal="true" aria-label={title}>
+  return createPortal(
+    <div dir="rtl" className="fixed inset-0 z-[80] grid place-items-center p-4 no-print" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-ink-950/40 backdrop-blur-[2px]" onClick={onClose} />
       <div className={cx('anim-pop relative bg-white rounded-3xl shadow-lift w-full max-h-[90vh] flex flex-col', wide ? 'max-w-3xl' : 'max-w-lg')}>
         <div className="flex items-center justify-between px-6 pt-5 pb-3"><h3 className="text-lg font-bold">{title}</h3><button onClick={onClose} aria-label="إغلاق" className="h-8 w-8 rounded-full hover:bg-n-100 grid place-items-center"><X size={18} /></button></div>
         <div className="px-6 pb-4 overflow-y-auto scroll-thin">{children}</div>
         {footer && <div className="px-6 py-4 border-t border-n-200 flex flex-wrap gap-2 justify-end">{footer}</div>}
       </div>
-    </div>
+    </div>, document.body
   );
 }
 export function Drawer({ open, onClose, title, children }: { open: boolean; onClose: () => void; title: string; children: React.ReactNode }) {
   useEffect(() => { if (!open) return; const f = (e: KeyboardEvent) => e.key === 'Escape' && onClose(); window.addEventListener('keydown', f); return () => window.removeEventListener('keydown', f); }, [open, onClose]);
   if (!open) return null;
-  return (
-    <div className="fixed inset-0 z-[70] no-print" role="dialog" aria-modal="true" aria-label={title}>
+  return createPortal(
+    <div dir="rtl" className="fixed inset-0 z-[70] no-print" role="dialog" aria-modal="true" aria-label={title}>
       <div className="absolute inset-0 bg-ink-950/30" onClick={onClose} />
       <aside className="anim-slide absolute top-0 bottom-0 left-0 w-full max-w-md bg-white shadow-lift flex flex-col">
         <div className="flex items-center justify-between px-6 py-4 border-b border-n-200"><h3 className="font-bold text-lg">{title}</h3><button onClick={onClose} aria-label="إغلاق" className="h-8 w-8 rounded-full hover:bg-n-100 grid place-items-center"><X size={18} /></button></div>
         <div className="p-6 overflow-y-auto scroll-thin flex-1">{children}</div>
       </aside>
-    </div>
+    </div>, document.body
   );
 }
 export function Tabs<T extends string>({ tabs, value, onChange }: { tabs: { id: T; label: string; badge?: number }[]; value: T; onChange: (t: T) => void }) {
