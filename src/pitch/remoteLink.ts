@@ -4,8 +4,8 @@ import { applyRemoteSet, getAssumptions, resetAssumptions, subscribeAssumptions 
 /* التحكم عن بُعد عبر PeerJS: اتصال مباشر جهاز بجهاز، بلا قاعدة بيانات.
    الخادم العام لـPeerJS يستعمل لتبادل معرّف الاتصال فقط؛ الرسائل لا تحوي بيانات شخصية. */
 export const REMOTE_PATH = '/remote';
-const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => ALPH[b % ALPH.length]).join('');
+/* كود رباعي أرقام (1000–9999) لسهولة الكتابة على الجوال */
+export const newCode = () => String(1000 + (crypto.getRandomValues(new Uint32Array(1))[0] % 9000));
 export const peerIdOf = (code: string) => `musnad-pitch-${code.trim().toUpperCase()}`;
 const CK = 'musnad.pitch.remoteCode';
 
@@ -15,7 +15,7 @@ export type RemoteMsg = { type: 'next' } | { type: 'prev' } | { type: 'toggle' }
 type Ctl = { index: number; playing: boolean; titles: string[]; ids: string[]; total: number; go: (n: number) => void; next: () => void; prev: () => void; toggle: () => void };
 
 export function useRemoteHost(ctl: Ctl) {
-  const [code, setCode] = useState(() => { try { return sessionStorage.getItem(CK) || newCode(); } catch { return newCode(); } });
+  const [code, setCode] = useState(() => { try { const c = sessionStorage.getItem(CK); return c && /^\d{4}$/.test(c) ? c : newCode(); } catch { return newCode(); } });
   const [status, setStatus] = useState<'connecting' | 'ready' | 'error'>('connecting');
   const [peers, setPeers] = useState(0);
   const conns = useRef(new Set<any>());
@@ -59,32 +59,41 @@ export function useRemoteHost(ctl: Ctl) {
   return { code, status, peers };
 }
 
-/* جهة الجوال */
+/* جهة الجوال: نُنشئ اتصال PeerJS فور فتح الصفحة (أثناء كتابة الكود)، فيبدأ الربط لحظة إدخال الرقم الرابع */
 export function useRemoteClient() {
   const [state, setState] = useState<HostState | null>(null);
   const [status, setStatus] = useState<'idle' | 'connecting' | 'connected' | 'error'>('idle');
   const conn = useRef<any>(null); const peer = useRef<any>(null); const target = useRef('');
-  const retry = useRef<any>(null);
+  const retry = useRef<any>(null); const ready = useRef<Promise<any> | null>(null);
+
+  const getPeer = useCallback(() => {
+    if (!ready.current) ready.current = (async () => {
+      const { Peer } = await import('peerjs');
+      const p = new Peer(); peer.current = p;
+      await new Promise<void>((res) => { p.on('open', () => res()); });
+      p.on('error', () => { if (!target.current) return; setStatus('connecting'); clearTimeout(retry.current); retry.current = setTimeout(open, 1000); });
+      return p;
+    })();
+    return ready.current;
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const open = useCallback(() => {
     const p = peer.current; if (!p || !target.current) return;
+    try { conn.current?.close(); } catch { /* ignore */ }
     const c = p.connect(peerIdOf(target.current), { reliable: true });
     conn.current = c; setStatus('connecting');
     c.on('open', () => setStatus('connected'));
     c.on('data', (m: HostState) => { if (m?.type === 'state') setState(m); });
-    const lost = () => { setStatus('connecting'); clearTimeout(retry.current); retry.current = setTimeout(open, 1500); };
+    const lost = () => { if (conn.current !== c) return; setStatus('connecting'); clearTimeout(retry.current); retry.current = setTimeout(open, 800); };
     c.on('close', lost); c.on('error', lost);
   }, []);
 
   const connect = useCallback(async (code: string) => {
     target.current = code; setStatus('connecting');
-    try { peer.current?.destroy(); } catch { /* ignore */ }
-    const { Peer } = await import('peerjs');
-    const p = new Peer(); peer.current = p;
-    p.on('open', open); p.on('error', () => { setStatus('connecting'); clearTimeout(retry.current); retry.current = setTimeout(open, 2000); });
-  }, [open]);
+    await getPeer(); open();
+  }, [getPeer, open]);
 
   const send = useCallback((m: RemoteMsg) => { try { conn.current?.open && conn.current.send(m); } catch { /* ignore */ } }, []);
-  useEffect(() => () => { clearTimeout(retry.current); try { peer.current?.destroy(); } catch { /* ignore */ } }, []);
+  useEffect(() => { getPeer(); return () => { clearTimeout(retry.current); try { peer.current?.destroy(); } catch { /* ignore */ } }; }, [getPeer]);
   return { state, status, connect, send, setState };
 }

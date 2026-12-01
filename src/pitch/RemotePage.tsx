@@ -9,22 +9,22 @@ import { NOTES, QA } from './notes';
 type Tab = 'notes' | 'control' | 'numbers' | 'qa';
 export default function RemotePage() {
   const { code: param = '' } = useParams();
-  const [code, setCode] = useState(param.toUpperCase());
+  const [code, setCode] = useState(param.replace(/\D/g, '').slice(0, 4));
   const [tab, setTab] = useState<Tab>('notes');
   const { state, status, connect, send, setState } = useRemoteClient();
-  useEffect(() => { document.title = 'مُسند — جهاز التحكم'; if (param) connect(param.toUpperCase()); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => { document.title = 'مُسند — جهاز التحكم'; if (/^\d{4}$/.test(param)) connect(param); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const edit = (key: string, v: string | number) => { send({ type: 'set', key, value: v }); setState(state && { ...state, a: { ...state.a, [key]: v } as any }); };
 
   if (!state) return (
     <div dir="rtl" className="min-h-screen bg-ink-900 text-white grid place-items-center px-5">
-      <form className="w-full max-w-sm text-center space-y-4" onSubmit={(e) => { e.preventDefault(); if (code.trim().length >= 5) connect(code.trim().toUpperCase()); }}>
+      <form className="w-full max-w-sm text-center space-y-4" onSubmit={(e) => { e.preventDefault(); if (code.length === 4) connect(code); }}>
         <div className="text-xl font-black">جهاز تحكم مُسند</div>
         <p className="text-sm text-n-400">اكتب الكود الظاهر أعلى شاشة العرض</p>
-        <input value={code} onChange={(e) => setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9]/g, ''))} maxLength={5} autoFocus autoCapitalize="characters" dir="ltr"
-          className="w-full h-16 rounded-xl bg-white/10 border border-white/20 text-center text-3xl font-black tracking-[0.35em] outline-none focus:ring-2 focus:ring-blue-300" placeholder="•••••" />
-        <button className="w-full h-12 rounded-full bg-blue-500 text-white font-bold disabled:opacity-40" disabled={code.length < 5}>اتصال</button>
-        {status === 'connecting' && <div className="text-sm text-n-400">جارٍ الاتصال… تأكد أن صفحة العرض مفتوحة والكود صحيح.</div>}
+        <input value={code} onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); setCode(v); if (v.length === 4) connect(v); }} maxLength={4} autoFocus inputMode="numeric" pattern="[0-9]*" dir="ltr"
+          className="w-full h-16 rounded-xl bg-white/10 border border-white/20 text-center text-3xl font-black tracking-[0.5em] outline-none focus:ring-2 focus:ring-blue-300" placeholder="••••" />
+        <button className="w-full h-12 rounded-full bg-blue-500 text-white font-bold disabled:opacity-40" disabled={code.length < 4}>اتصال</button>
+        {status === 'connecting' && <div className="text-sm text-n-400">جارٍ الاتصال… إن طال تأكد أن صفحة العرض مفتوحة والكود صحيح.</div>}
       </form>
     </div>
   );
