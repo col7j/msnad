@@ -23,6 +23,24 @@ let state: A = (() => { try { const s = localStorage.getItem(KEY); return s ? { 
 const subs = new Set<() => void>();
 const commit = (n: A) => { state = n; try { localStorage.setItem(KEY, JSON.stringify(n)); } catch { /* ignore */ } subs.forEach((f) => f()); };
 const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+export const getAssumptions = (): A => state;
+export const subscribeAssumptions = subscribe;
+export const resetAssumptions = () => commit(DEFAULTS);
+/** تطبيق تعديل قادم من الجوال بعد التحقق من المفتاح والقيمة */
+export function applyRemoteSet(k: unknown, v: unknown) {
+  if (typeof k !== 'string' || !(k in DEFAULTS)) return;
+  const key = k as keyof A;
+  if (typeof DEFAULTS[key] === 'string') { commit({ ...state, [key]: String(v ?? '').slice(0, 80) } as A); return; }
+  const n = Number(v); if (!Number.isFinite(n)) return;
+  commit({ ...state, [key]: Math.max(0, Math.min(1e9, n)) } as A);
+}
+export const ASSUMPTION_FIELDS: { key: keyof A; label: string; unit?: string; text?: boolean }[] = [
+  { key: 'hoursManual', label: 'ساعات التقرير يدويًا', unit: 'ساعة' }, { key: 'hoursMusnad', label: 'ساعات التقرير مع مسند', unit: 'ساعة' },
+  { key: 'reportsPerYear', label: 'تقارير في السنة' }, { key: 'hourCost', label: 'تكلفة الساعة', unit: 'ريال' }, { key: 'associations', label: 'عدد الجمعيات' },
+  { key: 'basisNote', label: 'مصدر الأرقام', text: true },
+  { key: 'price', label: 'اشتراك الداعم السنوي', unit: 'ريال' }, { key: 'fixedCost', label: 'تكلفة التشغيل السنوية', unit: 'ريال' },
+  { key: 'funders1', label: 'داعمون — السنة 1' }, { key: 'funders2', label: 'داعمون — السنة 2' }, { key: 'funders3', label: 'داعمون — السنة 3' }, { key: 'pilotCost', label: 'تكلفة التجريب', unit: 'ريال' },
+];
 export function useAssumptions(): [A, <K extends keyof A>(k: K, v: A[K]) => void, () => void] {
   const a = useSyncExternalStore(subscribe, () => state);
   return [a, (k, v) => commit({ ...state, [k]: v }), () => commit(DEFAULTS)];

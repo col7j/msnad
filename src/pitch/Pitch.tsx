@@ -6,6 +6,7 @@ import * as W from '../workflows/workflows';
 import { buildReport, computeMetrics, readinessFor } from '../calculations/calc';
 import { resetDemo } from '../repositories/store';
 import { Impact, Sustain, useAssumptions } from './Assumptions';
+import { useRemoteHost } from './remoteLink';
 
 const SCENES = [
   { id: 'hook', title: 'الصندوق الأسود', sec: 30 }, { id: 'problem', title: 'المشكلة', sec: 30 }, { id: 'workspace', title: 'الفكرة', sec: 20 },
@@ -29,12 +30,14 @@ export default function Pitch() {
   useEffect(() => { if (!playing) return; if (i >= MAIN - 1) { setPlaying(false); return; } const t = setTimeout(next, SCENES[i].sec * 1000); return () => clearTimeout(t); }, [playing, i, next]);
   useEffect(() => setDark(['hook', 'vision'].includes(SCENES[i].id)), [i]);
   const total = SCENES.reduce((n, x) => n + x.sec, 0);
+  const remote = useRemoteHost({ index: i, playing, titles: SCENES.map((x) => x.title), total: SCENES.length, go, next, prev, toggle: () => { if (!playing && i >= MAIN - 1) go(0); setPlaying((p) => !p); } });
 
   return (
     <div className="pitch" dir="rtl">
       <header className="absolute top-0 inset-x-0 z-20 flex items-center justify-between px-5 md:px-8 h-16">
         {dark ? <Logo variant="symbol" h={30} /> : <Logo h={30} />}
         <div className="flex items-center gap-2"><Chip tone={dark ? 'violet' : 'violet'}>عرض تفاعلي • بيانات افتراضية</Chip>
+          <span title="افتح صفحة التحكم على الجوال واكتب هذا الكود" className="hidden sm:flex items-center gap-2 h-8 px-3 rounded-full bg-ink-900/90 text-white text-xs"><span className={cx('h-2 w-2 rounded-full', remote.status === 'ready' ? (remote.peers ? 'bg-green-500' : 'bg-yellow-500') : remote.status === 'error' ? 'bg-red-500' : 'bg-n-400')} />جوال: <b dir="ltr" className="num tracking-widest">{remote.code}</b>{remote.peers > 0 && <span className="text-green-300">متصل</span>}</span>
           <button onClick={tryApp} className="h-10 px-5 rounded-full bg-blue-500 text-white text-sm font-medium hover:bg-blue-700 transition-colors shadow-sm">جرّب المنصة</button></div>
       </header>
       {playing && <div className="absolute top-0 inset-x-0 h-1 z-30 bg-n-200/60"><div key={i} className="h-full bg-blue-500" style={{ animation: `grow ${SCENES[i].sec}s linear forwards` }} /></div>}

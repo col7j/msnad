@@ -10,6 +10,7 @@ import { ReportsList, ReportPage } from '../pages/Reports';
 import Mail from '../pages/Mail';
 import Integrations from '../pages/Integrations';
 import Pitch from '../pitch/Pitch';
+import Remote from '../pitch/RemotePage';
 
 export default function App() {
   return (
@@ -18,6 +19,7 @@ export default function App() {
       <Route path="/login" element={<Login />} />
       <Route path="/join/:code" element={<Join />} />
       <Route path={PITCH_PATH} element={<Pitch />} />
+      <Route path="/remote/:code?" element={<Remote />} />
       <Route path="/app" element={<Guard><Shell /></Guard>}>
         <Route index element={<Dashboard />} />
         <Route path="projects" element={<Projects />} />

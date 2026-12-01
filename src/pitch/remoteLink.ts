@@ -1,0 +1,90 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { applyRemoteSet, getAssumptions, resetAssumptions, subscribeAssumptions } from './Assumptions';
+
+/* التحكم عن بُعد عبر PeerJS: اتصال مباشر جهاز بجهاز، بلا قاعدة بيانات.
+   الخادم العام لـPeerJS يستعمل لتبادل معرّف الاتصال فقط؛ الرسائل لا تحوي بيانات شخصية. */
+export const REMOTE_PATH = '/remote';
+const ALPH = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)), (b) => ALPH[b % ALPH.length]).join('');
+export const peerIdOf = (code: string) => `musnad-pitch-${code.trim().toUpperCase()}`;
+const CK = 'musnad.pitch.remoteCode';
+
+export type HostState = { type: 'state'; index: number; playing: boolean; titles: string[]; total: number; a: ReturnType<typeof getAssumptions> };
+export type RemoteMsg = { type: 'next' } | { type: 'prev' } | { type: 'toggle' } | { type: 'go'; n: number } | { type: 'set'; key: string; value: unknown } | { type: 'reset' };
+
+type Ctl = { index: number; playing: boolean; titles: string[]; total: number; go: (n: number) => void; next: () => void; prev: () => void; toggle: () => void };
+
+export function useRemoteHost(ctl: Ctl) {
+  const [code, setCode] = useState(() => { try { return sessionStorage.getItem(CK) || newCode(); } catch { return newCode(); } });
+  const [status, setStatus] = useState<'connecting' | 'ready' | 'error'>('connecting');
+  const [peers, setPeers] = useState(0);
+  const conns = useRef(new Set<any>());
+  const ref = useRef(ctl); ref.current = ctl;
+
+  const snap = useCallback((): HostState => ({ type: 'state', index: ref.current.index, playing: ref.current.playing, titles: ref.current.titles, total: ref.current.total, a: getAssumptions() }), []);
+  const broadcast = useCallback(() => { const m = snap(); conns.current.forEach((c) => { try { c.open && c.send(m); } catch { /* ignore */ } }); }, [snap]);
+
+  useEffect(() => {
+    try { sessionStorage.setItem(CK, code); } catch { /* ignore */ }
+    let peer: any; let dead = false;
+    (async () => {
+      try {
+        const { Peer } = await import('peerjs');
+        if (dead) return;
+        peer = new Peer(peerIdOf(code));
+        peer.on('open', () => setStatus('ready'));
+        peer.on('error', (e: any) => { if (e?.type === 'unavailable-id') setCode(newCode()); else setStatus('error'); });
+        peer.on('disconnected', () => { try { peer.reconnect(); } catch { /* ignore */ } });
+        peer.on('connection', (c: any) => {
+          conns.current.add(c); setPeers(conns.current.size);
+          c.on('open', () => c.send(snap()));
+          c.on('data', (m: RemoteMsg) => {
+            const x = ref.current;
+            if (!m || typeof m !== 'object') return;
+            if (m.type === 'next') x.next(); else if (m.type === 'prev') x.prev(); else if (m.type === 'toggle') x.toggle();
+            else if (m.type === 'go' && Number.isInteger(m.n)) x.go(m.n);
+            else if (m.type === 'set') applyRemoteSet(m.key, m.value);
+            else if (m.type === 'reset') resetAssumptions();
+          });
+          const drop = () => { conns.current.delete(c); setPeers(conns.current.size); };
+          c.on('close', drop); c.on('error', drop);
+        });
+      } catch { setStatus('error'); }
+    })();
+    return () => { dead = true; conns.current.clear(); setPeers(0); try { peer?.destroy(); } catch { /* ignore */ } };
+  }, [code, snap]);
+
+  useEffect(() => { broadcast(); }, [ctl.index, ctl.playing, broadcast]);
+  useEffect(() => subscribeAssumptions(broadcast), [broadcast]);
+  return { code, status, peers };
+}
+
+/* جهة الجوال */
+export function useRemoteClient() {
+  const [state, setState] = useState<HostState | null>(null);
+  const [status, setStatus] = useState<'idle' | 'connecting' | 'connected' | 'error'>('idle');
+  const conn = useRef<any>(null); const peer = useRef<any>(null); const target = useRef('');
+  const retry = useRef<any>(null);
+
+  const open = useCallback(() => {
+    const p = peer.current; if (!p || !target.current) return;
+    const c = p.connect(peerIdOf(target.current), { reliable: true });
+    conn.current = c; setStatus('connecting');
+    c.on('open', () => setStatus('connected'));
+    c.on('data', (m: HostState) => { if (m?.type === 'state') setState(m); });
+    const lost = () => { setStatus('connecting'); clearTimeout(retry.current); retry.current = setTimeout(open, 1500); };
+    c.on('close', lost); c.on('error', lost);
+  }, []);
+
+  const connect = useCallback(async (code: string) => {
+    target.current = code; setStatus('connecting');
+    try { peer.current?.destroy(); } catch { /* ignore */ }
+    const { Peer } = await import('peerjs');
+    const p = new Peer(); peer.current = p;
+    p.on('open', open); p.on('error', () => { setStatus('connecting'); clearTimeout(retry.current); retry.current = setTimeout(open, 2000); });
+  }, [open]);
+
+  const send = useCallback((m: RemoteMsg) => { try { conn.current?.open && conn.current.send(m); } catch { /* ignore */ } }, []);
+  useEffect(() => () => { clearTimeout(retry.current); try { peer.current?.destroy(); } catch { /* ignore */ } }, []);
+  return { state, status, connect, send, setState };
+}
