@@ -25,6 +25,7 @@ export default function RemotePage() {
           className="w-full h-16 rounded-xl bg-white/10 border border-white/20 text-center text-3xl font-black tracking-[0.5em] outline-none focus:ring-2 focus:ring-blue-300" placeholder="••••" />
         <button className="w-full h-12 rounded-full bg-blue-500 text-white font-bold disabled:opacity-40" disabled={code.length < 4}>اتصال</button>
         {status === 'connecting' && <div className="text-sm text-n-400">جارٍ الاتصال… إن طال تأكد أن صفحة العرض مفتوحة والكود صحيح.</div>}
+        {status === 'connected' && <div className="text-sm text-green-300">تم الاتصال، جارٍ تحميل الملاحظات…</div>}
       </form>
     </div>
   );

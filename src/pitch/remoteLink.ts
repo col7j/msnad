@@ -10,7 +10,7 @@ export const peerIdOf = (code: string) => `musnad-pitch-${code.trim().toUpperCas
 const CK = 'musnad.pitch.remoteCode';
 
 export type HostState = { type: 'state'; index: number; playing: boolean; titles: string[]; ids: string[]; total: number; a: ReturnType<typeof getAssumptions> };
-export type RemoteMsg = { type: 'next' } | { type: 'prev' } | { type: 'toggle' } | { type: 'go'; n: number } | { type: 'set'; key: string; value: unknown } | { type: 'reset' };
+export type RemoteMsg = { type: 'hello' } | { type: 'next' } | { type: 'prev' } | { type: 'toggle' } | { type: 'go'; n: number } | { type: 'set'; key: string; value: unknown } | { type: 'reset' };
 
 type Ctl = { index: number; playing: boolean; titles: string[]; ids: string[]; total: number; go: (n: number) => void; next: () => void; prev: () => void; toggle: () => void };
 
@@ -37,11 +37,12 @@ export function useRemoteHost(ctl: Ctl) {
         peer.on('disconnected', () => { try { peer.reconnect(); } catch { /* ignore */ } });
         peer.on('connection', (c: any) => {
           conns.current.add(c); setPeers(conns.current.size);
-          c.on('open', () => c.send(snap()));
+          const hi = () => { try { c.send(snap()); } catch { /* ignore */ } };
+          if (c.open) hi(); else c.on('open', hi);
           c.on('data', (m: RemoteMsg) => {
             const x = ref.current;
             if (!m || typeof m !== 'object') return;
-            if (m.type === 'next') x.next(); else if (m.type === 'prev') x.prev(); else if (m.type === 'toggle') x.toggle();
+            if (m.type === 'hello') { try { c.send(snap()); } catch { /* ignore */ } } else if (m.type === 'next') x.next(); else if (m.type === 'prev') x.prev(); else if (m.type === 'toggle') x.toggle();
             else if (m.type === 'go' && Number.isInteger(m.n)) x.go(m.n);
             else if (m.type === 'set') applyRemoteSet(m.key, m.value);
             else if (m.type === 'reset') resetAssumptions();
@@ -55,6 +56,7 @@ export function useRemoteHost(ctl: Ctl) {
   }, [code, snap]);
 
   useEffect(() => { broadcast(); }, [ctl.index, ctl.playing, broadcast]);
+  useEffect(() => { const t = setInterval(broadcast, 3000); return () => clearInterval(t); }, [broadcast]);
   useEffect(() => subscribeAssumptions(broadcast), [broadcast]);
   return { code, status, peers };
 }
@@ -82,8 +84,11 @@ export function useRemoteClient() {
     try { conn.current?.close(); } catch { /* ignore */ }
     const c = p.connect(peerIdOf(target.current), { reliable: true });
     conn.current = c; setStatus('connecting');
-    c.on('open', () => setStatus('connected'));
-    c.on('data', (m: HostState) => { if (m?.type === 'state') setState(m); });
+    const hello = () => { try { c.open && c.send({ type: 'hello' }); } catch { /* ignore */ } };
+    let timer: any;
+    c.on('open', () => { setStatus('connected'); hello(); timer = setInterval(hello, 1000); });
+    c.on('data', (m: HostState) => { if (m?.type === 'state') { setState(m); clearInterval(timer); } });
+    c.on('close', () => clearInterval(timer));
     const lost = () => { if (conn.current !== c) return; setStatus('connecting'); clearTimeout(retry.current); retry.current = setTimeout(open, 800); };
     c.on('close', lost); c.on('error', lost);
   }, []);
