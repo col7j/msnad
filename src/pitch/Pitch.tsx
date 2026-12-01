@@ -1,17 +1,19 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ArrowLeft, ArrowRight, Play, Pause, Maximize2, AlertTriangle, CheckCircle2, X, Lock, Sparkles, FileText, Mail, Plug, Users, GitCompare, RotateCcw } from 'lucide-react';
+import { ArrowLeft, ArrowRight, Play, Pause, Maximize2, AlertTriangle, CheckCircle2, X, Lock, Sparkles, FileText, Mail, Plug, Users, GitCompare, RotateCcw, Plane, Gauge, Box, Fuel, Cog } from 'lucide-react';
 import { Logo, Button, Chip, Ring, cx, fmtN, useCountUp } from '../components/ui';
 import { buildSeed } from '../data/seed';
 import * as W from '../workflows/workflows';
 import { buildReport, computeMetrics, readinessFor } from '../calculations/calc';
 import { resetDemo } from '../repositories/store';
-import { Impact, Sustain } from './Assumptions';
+import { Impact, Sustain, useAssumptions } from './Assumptions';
 
 const SCENES = [
-  { id: 'open', title: 'افتتاح', sec: 10 }, { id: 'problem', title: 'المشكلة', sec: 30 }, { id: 'workspace', title: 'مساحة مشتركة', sec: 25 },
-  { id: 'joint', title: 'إدارة مشتركة', sec: 30 }, { id: 'live', title: 'لحظة الإثبات', sec: 55 }, { id: 'pulse', title: 'نبض المشروع', sec: 35 },
-  { id: 'report', title: 'التقرير المرحلي', sec: 30 }, { id: 'impact', title: 'حاسبة الأثر', sec: 40 }, { id: 'mcp', title: 'MCP والبريد', sec: 30 }, { id: 'sustain', title: 'الاستدامة', sec: 40 }, { id: 'vision', title: 'الرؤية والأثر', sec: 25 },
+  { id: 'hook', title: 'الصندوق الأسود', sec: 30 }, { id: 'problem', title: 'المشكلة', sec: 30 }, { id: 'workspace', title: 'الفكرة', sec: 20 },
+  { id: 'live', title: 'لحظة الإثبات', sec: 55 }, { id: 'joint', title: 'صلاحيات لكل داعم', sec: 20 }, { id: 'pulse', title: 'نبض المشروع', sec: 25 },
+  { id: 'report', title: 'التقرير المرحلي', sec: 25 }, { id: 'impact', title: 'حاسبة الأثر', sec: 30 }, { id: 'sustain', title: 'الاستدامة', sec: 30 },
+  { id: 'vision', title: 'الختام والطلب', sec: 20 }, { id: 'mcp', title: 'ملحق: التكامل', sec: 0, appendix: true },
 ] as const;
+const MAIN = SCENES.filter((x) => !('appendix' in x)).length;
 const rv = (d: number) => ({ '--d': `${d}s` } as React.CSSProperties);
 const tryApp = () => { resetDemo(); window.location.hash = '#/login'; };
 
@@ -24,9 +26,9 @@ export default function Pitch() {
     const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement | null; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return; if (['ArrowLeft', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowRight', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); } else if (e.key === 'f') document.documentElement.requestFullscreen?.(); else if (e.key === 'Home') go(0); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, [next, prev, go]);
-  useEffect(() => { if (!playing) return; if (i >= SCENES.length - 1) { setPlaying(false); return; } const t = setTimeout(next, SCENES[i].sec * 1000); return () => clearTimeout(t); }, [playing, i, next]);
-  useEffect(() => setDark(SCENES[i].id === 'vision'), [i]);
-  const total = SCENES.reduce((s, x) => s + x.sec, 0);
+  useEffect(() => { if (!playing) return; if (i >= MAIN - 1) { setPlaying(false); return; } const t = setTimeout(next, SCENES[i].sec * 1000); return () => clearTimeout(t); }, [playing, i, next]);
+  useEffect(() => setDark(['hook', 'vision'].includes(SCENES[i].id)), [i]);
+  const total = SCENES.reduce((n, x) => n + x.sec, 0);
 
   return (
     <div className="pitch" dir="rtl">
@@ -38,17 +40,17 @@ export default function Pitch() {
       {playing && <div className="absolute top-0 inset-x-0 h-1 z-30 bg-n-200/60"><div key={i} className="h-full bg-blue-500" style={{ animation: `grow ${SCENES[i].sec}s linear forwards` }} /></div>}
       <style>{`@keyframes grow{from{width:0}to{width:100%}}`}</style>
 
-      <Scene on={i === 0} bg="radial-gradient(900px 500px at 70% 20%, #C3CFF9aa, transparent 70%), radial-gradient(700px 500px at 10% 90%, #D5C9FBaa, transparent 70%), #F9FAFC"><Open /></Scene>
+      <Scene on={i === 0} bg="radial-gradient(900px 600px at 30% 20%, #313E9C, transparent 70%), #1D1D39" dark><Hook /></Scene>
       <Scene on={i === 1} bg="radial-gradient(800px 500px at 20% 10%, #FFEAB580, transparent 70%), #F9FAFC"><Problem on={i === 1} /></Scene>
       <Scene on={i === 2} bg="radial-gradient(900px 500px at 50% 0%, #B9F4F288, transparent 70%), #F9FAFC"><Workspace /></Scene>
-      <Scene on={i === 3} bg="radial-gradient(900px 500px at 80% 0%, #D5C9FB88, transparent 70%), #F9FAFC"><Joint /></Scene>
-      <Scene on={i === 4} bg="radial-gradient(900px 600px at 50% 0%, #C3CFF9aa, transparent 70%), #F9FAFC"><Live on={i === 4} auto={playing} /></Scene>
+      <Scene on={i === 3} bg="radial-gradient(900px 600px at 50% 0%, #C3CFF9aa, transparent 70%), #F9FAFC"><Live on={i === 3} auto={playing} /></Scene>
+      <Scene on={i === 4} bg="radial-gradient(900px 500px at 80% 0%, #D5C9FB88, transparent 70%), #F9FAFC"><Joint /></Scene>
       <Scene on={i === 5} bg="radial-gradient(900px 500px at 20% 0%, #B9F8DD88, transparent 70%), #F9FAFC"><Pulse /></Scene>
       <Scene on={i === 6} bg="radial-gradient(900px 500px at 80% 100%, #C3CFF9aa, transparent 70%), #F9FAFC"><Report /></Scene>
       <Scene on={i === 7} bg="radial-gradient(900px 500px at 30% 0%, #C3CFF9aa, transparent 70%), #F9FAFC"><Impact /></Scene>
-      <Scene on={i === 8} bg="radial-gradient(900px 500px at 50% 100%, #D5C9FB88, transparent 70%), #F9FAFC"><Mcp /></Scene>
-      <Scene on={i === 9} bg="radial-gradient(900px 500px at 70% 0%, #D5C9FB88, transparent 70%), #F9FAFC"><Sustain /></Scene>
-      <Scene on={i === 10} bg="radial-gradient(900px 600px at 70% 20%, #313E9C, transparent 70%), #1D1D39" dark><Vision /></Scene>
+      <Scene on={i === 8} bg="radial-gradient(900px 500px at 70% 0%, #D5C9FB88, transparent 70%), #F9FAFC"><Sustain /></Scene>
+      <Scene on={i === 9} bg="radial-gradient(900px 600px at 30% 20%, #313E9C, transparent 70%), #1D1D39" dark><Vision /></Scene>
+      <Scene on={i === 10} bg="radial-gradient(900px 500px at 50% 100%, #D5C9FB88, transparent 70%), #F9FAFC"><Mcp /></Scene>
 
       <footer className="absolute bottom-0 inset-x-0 z-20 px-4 pb-3 pt-2 flex items-center justify-between gap-3">
         <div className={cx('text-[11px] hidden md:block', dark ? 'text-n-400' : 'text-ink-200')}>جميع الجهات والأسماء والأرقام افتراضية لأغراض توضيحية • نسخة استعراضية تحاكي سير العمل</div>
@@ -57,7 +59,7 @@ export default function Pitch() {
           <div className="flex items-center gap-1.5 px-1">{SCENES.map((s, k) => <button key={s.id} onClick={() => go(k)} aria-label={s.title} title={s.title} className={cx('h-2 rounded-full transition-all', k === i ? 'w-7 bg-blue-500' : 'w-2 bg-n-400 hover:bg-blue-300')} />)}</div>
           <button aria-label="التالي" onClick={next} disabled={i === SCENES.length - 1} className="h-9 w-9 grid place-items-center rounded-full hover:bg-n-100 disabled:opacity-30"><ArrowLeft size={18} /></button>
           <span className="w-px h-5 bg-n-300" />
-          <button onClick={() => { if (!playing && i === SCENES.length - 1) go(0); setPlaying(!playing); }} className="h-9 px-3 rounded-full flex items-center gap-1.5 text-sm font-medium hover:bg-n-100">{playing ? <Pause size={15} /> : <Play size={15} />}{playing ? 'إيقاف' : `تشغيل السيناريو ${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`}</button>
+          <button onClick={() => { if (!playing && i >= MAIN - 1) go(0); setPlaying(!playing); }} className="h-9 px-3 rounded-full flex items-center gap-1.5 text-sm font-medium hover:bg-n-100">{playing ? <Pause size={15} /> : <Play size={15} />}{playing ? 'إيقاف' : `تشغيل السيناريو ${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`}</button>
           <button aria-label="ملء الشاشة" onClick={() => document.documentElement.requestFullscreen?.()} className="h-9 w-9 grid place-items-center rounded-full hover:bg-n-100"><Maximize2 size={16} /></button>
         </div>
         <div className={cx('text-xs hidden md:block num', dark ? 'text-n-400' : 'text-ink-200')}>{i + 1} / {SCENES.length} — {SCENES[i].title}</div>
@@ -70,27 +72,33 @@ function Scene({ on, bg, dark, children }: { on: boolean; bg: string; dark?: boo
 }
 const H = ({ children, d = 0.1, sub }: { children: React.ReactNode; d?: number; sub?: string }) => <div className="mb-8"><h2 className="rv text-3xl md:text-5xl font-black leading-tight" style={rv(d)}>{children}</h2>{sub && <p className="rv text-lg md:text-xl text-ink-200 mt-3 max-w-3xl leading-9" style={rv(d + 0.15)}>{sub}</p>}</div>;
 
-/* ---------- 1 ---------- */
-function Open() {
+/* ---------- 1: الهوك — الصندوق الأسود ---------- */
+function Hook() {
+  const G = ({ I, t, d }: { I: any; t: string; d: number }) => <div className="rv rounded-2xl bg-white/5 border border-white/15 p-4 text-center" style={rv(d)}><div className="mx-auto h-16 w-16 rounded-full border-2 border-dashed border-white/30 grid place-items-center"><I size={26} className="text-white/40" /></div><div className="mt-3 text-sm text-n-300">{t}</div><div className="text-3xl font-black text-white/30 mt-1">؟</div></div>;
   return (
-    <div className="text-center relative">
-      <div className="blob bg-blue-300 w-72 h-72 -top-20 right-10" /><div className="blob bg-violet-300 w-60 h-60 bottom-0 left-10" style={{ animationDelay: '-3s' }} />
+    <div className="grid md:grid-cols-2 gap-10 items-center">
+      <div>
+        <p className="rv text-2xl md:text-4xl font-black leading-snug" style={rv(0.3)}>تخيّلوا طائرة <span className="text-blue-300">بلا عدّادات</span>…</p>
+        <p className="rv text-xl md:text-2xl text-n-300 mt-5 leading-10" style={rv(1.6)}>لا ارتفاع، ولا وقود، ولا حالة محركات.<br />ولا تعرفون ما حدث إلا بعد الهبوط… بفتح <b className="text-white">الصندوق الأسود</b>.</p>
+        <p className="rv text-xl md:text-2xl mt-6 leading-10 font-bold" style={rv(3.4)}>هكذا تُتابَع <span className="text-orange-500">بعض المشاريع التنموية</span> اليوم: نموّل وننتظر، ثم يصلنا تقرير بما حدث.</p>
+      </div>
       <div className="relative">
-        <div className="rv flex justify-center" style={rv(0.1)}><Logo variant="vertical" h={120} /></div>
-        <h1 className="rv text-5xl md:text-7xl font-black mt-8 leading-tight" style={rv(0.35)}>من <span className="text-blue-500">التخطيط</span> إلى <span className="text-violet-500">الأثر</span></h1>
-        <p className="rv text-xl md:text-2xl text-ink-500 mt-6 max-w-3xl mx-auto leading-10" style={rv(0.6)}>مساحة عمل مشتركة للمشاريع التنموية الممولة؛ تصل التنفيذ بالدعم.</p>
-        <div className="rv mt-8 flex justify-center gap-2 flex-wrap" style={rv(0.85)}><Chip tone="violet" className="!text-sm !py-1.5">نسخة استعراضية — البيانات والجهات افتراضية</Chip><Chip tone="blue" className="!text-sm !py-1.5">هاكاثون تكامل 2026</Chip></div>
+        <div className="rv flex items-center gap-2 text-sm text-n-300 mb-3" style={rv(0.6)}><Plane size={18} />لوحة القيادة اليوم</div>
+        <div className="grid grid-cols-3 gap-3"><G I={Gauge} t="الارتفاع" d={0.9} /><G I={Fuel} t="الوقود" d={1.1} /><G I={Cog} t="المحركات" d={1.3} /></div>
+        <div className="rv mt-4 rounded-2xl bg-black/50 border border-white/15 p-4 flex items-center gap-3" style={rv(2.8)}><Box size={28} className="text-orange-500 shrink-0" /><div><div className="font-bold">الصندوق الأسود</div><div className="text-xs text-n-400">يُفتح بعد انتهاء الرحلة… وقد تأخر الوقت</div></div></div>
       </div>
     </div>
   );
 }
 /* ---------- 2 ---------- */
 function Problem({ on }: { on: boolean }) {
+  const [as] = useAssumptions();
   const papers = [['تقرير Word', 18, 8, -6], ['جدول Excel', 60, 2, 5], ['رسالة واتساب', 4, 46, -4], ['صور متفرقة', 70, 52, 7], ['طلب تحديث عاجل', 36, 70, -3], ['بريد قديم', 8, 80, 4]];
   return (
     <div className="grid md:grid-cols-2 gap-10 items-center">
-      <div><H sub="مثال تصويري للمشكلة، وليس نتيجة دراسة مثبتة.">الداعم ينتظر… والجمعية <span className="text-orange-500">تعيد</span> ما وثّقته أصلًا</H>
-        <ul className="space-y-3 text-lg">{['المانح لا يرى الصورة إلا بعد طلب تحديث أو وصول تقرير', 'الفريق يجمع الأرقام من ملفات متفرقة عند كل موعد', 'المتطلبات والملاحظات تتناثر بين الرسائل والاجتماعات'].map((t, k) => <li key={k} className="rv flex gap-3 items-start" style={rv(0.5 + k * 0.5)}><AlertTriangle className="text-orange-500 mt-1.5 shrink-0" size={20} />{t}</li>)}</ul></div>
+      <div><H sub="الداعم يقرأ الصورة بعد فوات وقت القرار.">الداعم ينتظر… والجمعية <span className="text-orange-500">تعيد</span> ما وثّقته أصلًا</H>
+        <ul className="space-y-3 text-lg">{['المانح لا يرى الصورة إلا بعد طلب تحديث أو وصول تقرير', 'الفريق يجمع الأرقام من ملفات متفرقة عند كل موعد', 'المتطلبات والملاحظات تتناثر بين الرسائل والاجتماعات'].map((t, k) => <li key={k} className="rv flex gap-3 items-start" style={rv(0.5 + k * 0.5)}><AlertTriangle className="text-orange-500 mt-1.5 shrink-0" size={20} />{t}</li>)}</ul>
+        <div className="rv mt-6 grid grid-cols-2 gap-3" style={rv(2.2)}><div className="glass rounded-2xl p-4"><div className="text-3xl font-black num text-blue-700">7,200+</div><div className="text-xs text-ink-200 mt-1">منظمة غير ربحية — حجم القطاع (المركز الوطني، 2025)</div></div><div className="glass rounded-2xl p-4"><div className="text-3xl font-black num text-orange-500">≈ {as.hoursManual} ساعة</div><div className="text-xs text-ink-200 mt-1">لإعداد التقرير الواحد يدويًا — {as.basisNote}</div></div></div></div>
       <div className="relative h-80 md:h-[420px] rv" style={rv(0.3)}>
         {papers.map(([t, x, y, r], k) => <div key={t as string} className="paper absolute glass rounded-xl px-4 py-3 text-sm font-medium shadow-card" style={{ right: `${x}%`, top: `${y}%`, ['--r' as any]: `${r}deg`, animationDelay: `${-k * 0.8}s` }}><FileText size={16} className="inline ml-2 text-blue-700" />{t}</div>)}
         <div className="absolute inset-0 grid place-items-center pointer-events-none"><div className={cx('h-24 w-24 rounded-full grid place-items-center bg-ink-900 text-white text-3xl font-black shadow-lift', on && 'pulse-dot')}>؟</div></div>
@@ -103,7 +111,7 @@ function Problem({ on }: { on: boolean }) {
 function Workspace() {
   const N = ({ x, y, t, s, c }: { x: number; y: number; t: string; s: string; c: string }) => <g><rect x={x - 90} y={y - 34} width="180" height="68" rx="20" fill="#fff" stroke={c} strokeWidth="2" /><text x={x} y={y - 4} textAnchor="middle" fontSize="16" fontWeight="700" fill="#1D1D39">{t}</text><text x={x} y={y + 18} textAnchor="middle" fontSize="12" fill="#737492">{s}</text></g>;
   return (
-    <div><H sub="ليست منصة إضافية تفرض على الجميع تغيير ما يعملون عليه: الجهة بلا نظام تبدأ مباشرة، ومن لديه نظام يُربط لاحقًا.">مساحة واحدة يلتقي فيها الطرفان</H>
+    <div><H sub="توثّق الجمعية مرة واحدة، فيرى كل داعم — بحسب صلاحيته — المشروع وهو يُنفَّذ. ولا نفرض على أحد تغيير نظامه.">من صندوق أسود… إلى <span className="text-blue-500">لوحة قيادة مشتركة</span></H>
       <div className="rv glass rounded-3xl p-4 md:p-6" style={rv(0.4)}>
         <svg viewBox="0 0 900 330" className="w-full" role="img" aria-label="خريطة جمعية مشروع داعمين">
           {[['M 690 165 C 600 165, 560 165, 480 165', 0.8], ['M 210 165 C 300 165, 340 165, 420 165', 1.0], ['M 210 165 C 280 80, 330 70, 420 130', 1.2], ['M 690 165 C 620 250, 560 260, 480 200', 1.3]].map(([d, t], k) => <path key={k} d={d as string} className="draw" style={{ ['--d' as any]: `${t}s` }} fill="none" stroke="#6984ED" strokeWidth="3" strokeLinecap="round" />)}
@@ -206,14 +214,16 @@ function Mcp() {
     </div>
   );
 }
-/* ---------- 9 ---------- */
+/* ---------- الختام والطلب ---------- */
 function Vision() {
+  const asks = [['١', 'جمعية تتبنى التجربة', 'مشروع حقيقي بخمسة أنشطة على الأقل'], ['٢', 'داعم شريك', 'يطّلع على المشروع أثناء التنفيذ لا بعده'], ['٣', '80,000 ريال — 90 يومًا', 'تأمين النموذج ← تجربة ميدانية ← قياس الأثر']];
   return (
     <div className="text-center"><div className="rv flex justify-center" style={rv(0.05)}><Logo variant="symbol" h={64} /></div>
-      <h2 className="rv text-4xl md:text-6xl font-black mt-5 leading-tight" style={rv(0.2)}>مُسند: من التقرير المنتظَر<br />إلى <span className="text-blue-300">متابعة مستمرة</span></h2>
-      <div className="grid md:grid-cols-3 gap-4 mt-9 text-right">{[['الآن', 'ديمو تفاعلي صادق', 'منطق التنفيذ والتقارير والصلاحيات يعمل على حالة بيانات واحدة، دون خوادم.'], ['الاحتضان', 'تجربة ميدانية', 'اختبار مع جمعيات وداعمين حقيقيين، وقياس الوقت والتكرار بمنهجية موثقة.'], ['لاحقًا', 'تكامل وأمان إنتاجي', 'مصادقة وعزل بيانات وواجهات API وMCP مع الأنظمة التي تدعمها.']].map(([k, t, s], j) => <div key={k} className="rv rounded-3xl p-5 bg-white/10 border border-white/15" style={rv(0.5 + j * 0.2)}><Chip tone="blue" className="!bg-white/15 !text-white">{k}</Chip><div className="font-bold text-lg mt-3">{t}</div><p className="text-sm text-n-300 mt-1.5 leading-7">{s}</p></div>)}</div>
-      <p className="rv text-sm text-n-400 mt-5 max-w-3xl mx-auto leading-7" style={rv(1.1)}>الأثر المتوقع فرضيات تُختبر في التجربة الميدانية (تقليل إعادة الإدخال، رؤية مبكرة للنواقص، ثقة أعلى بين الطرفين) — وأرقام حاسبة الأثر افتراضات قابلة للتعديل لا نتائج مثبتة. سياق السوق: نحو 7,200 منظمة غير ربحية في 2025 بحسب المركز الوطني لتنمية القطاع غير الربحي (يُتحقق منه قبل العرض النهائي).</p>
-      <div className="rv mt-7 flex flex-wrap justify-center gap-3" style={rv(1.3)}><button onClick={tryApp} className="h-14 px-9 rounded-full bg-blue-500 text-white text-lg font-bold hover:bg-blue-300 hover:text-ink-900 transition-colors shadow-lift">جرّب المنصة الآن</button><a href="#/login" className="h-14 px-7 rounded-full border border-white/30 grid place-items-center hover:bg-white/10 transition-colors">فتح التطبيق دون إعادة ضبط</a></div>
+      <h2 className="rv text-4xl md:text-6xl font-black mt-5 leading-tight" style={rv(0.2)}>لوحة قيادة… <span className="text-blue-300">لا صندوق أسود</span></h2>
+      <p className="rv text-lg md:text-xl text-n-300 mt-4" style={rv(0.45)}>نطلب ثلاثة أشياء لنثبت الأثر في 90 يومًا:</p>
+      <div className="grid md:grid-cols-3 gap-4 mt-7 text-right">{asks.map(([k, t, sub], j) => <div key={k} className="rv rounded-3xl p-5 bg-white/10 border border-white/15" style={rv(0.7 + j * 0.2)}><Chip tone="blue" className="!bg-white/15 !text-white">{k}</Chip><div className="font-bold text-lg mt-3">{t}</div><p className="text-sm text-n-300 mt-1.5 leading-7">{sub}</p></div>)}</div>
+      <p className="rv text-sm text-n-400 mt-5 max-w-3xl mx-auto leading-7" style={rv(1.5)}>الأثر المتوقع فرضيات تُختبر في التجربة الميدانية — وأرقام حاسبة الأثر افتراضات قابلة للتعديل لا نتائج مثبتة. سياق السوق: نحو 7,200 منظمة غير ربحية في 2025 بحسب المركز الوطني لتنمية القطاع غير الربحي.</p>
+      <div className="rv mt-7 flex flex-wrap justify-center gap-3" style={rv(1.7)}><button onClick={tryApp} className="h-14 px-9 rounded-full bg-blue-500 text-white text-lg font-bold hover:bg-blue-300 hover:text-ink-900 transition-colors shadow-lift">جرّب المنصة الآن</button><a href="#/login" className="h-14 px-7 rounded-full border border-white/30 grid place-items-center hover:bg-white/10 transition-colors">فتح التطبيق دون إعادة ضبط</a></div>
     </div>
   );
 }

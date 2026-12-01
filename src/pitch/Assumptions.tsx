@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
 import { RotateCcw, Calculator, Wallet, Gift, Handshake, TrendingUp } from 'lucide-react';
 import { Chip, cx, fmtN } from '../components/ui';
 
@@ -18,12 +18,14 @@ const DEFAULTS = {
 };
 type A = typeof DEFAULTS;
 
-function useAssumptions(): [A, <K extends keyof A>(k: K, v: A[K]) => void, () => void] {
-  const [a, setA] = useState<A>(() => {
-    try { const s = localStorage.getItem(KEY); return s ? { ...DEFAULTS, ...JSON.parse(s) } : DEFAULTS; } catch { return DEFAULTS; }
-  });
-  useEffect(() => { try { localStorage.setItem(KEY, JSON.stringify(a)); } catch { /* ignore */ } }, [a]);
-  return [a, (k, v) => setA((c) => ({ ...c, [k]: v })), () => setA(DEFAULTS)];
+/* مخزن مشترك: أي تعديل في مشهد يظهر فورًا في بقية المشاهد (مثل مشهد المشكلة) */
+let state: A = (() => { try { const s = localStorage.getItem(KEY); return s ? { ...DEFAULTS, ...JSON.parse(s) } : DEFAULTS; } catch { return DEFAULTS; } })();
+const subs = new Set<() => void>();
+const commit = (n: A) => { state = n; try { localStorage.setItem(KEY, JSON.stringify(n)); } catch { /* ignore */ } subs.forEach((f) => f()); };
+const subscribe = (f: () => void) => { subs.add(f); return () => { subs.delete(f); }; };
+export function useAssumptions(): [A, <K extends keyof A>(k: K, v: A[K]) => void, () => void] {
+  const a = useSyncExternalStore(subscribe, () => state);
+  return [a, (k, v) => commit({ ...state, [k]: v }), () => commit(DEFAULTS)];
 }
 
 const rv = (d: number) => ({ '--d': `${d}s` } as React.CSSProperties);
