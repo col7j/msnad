@@ -2,7 +2,7 @@ import re
 from pptx import Presentation
 from pptx.util import Emu
 SRC='/Users/mol7j/Downloads/ملف عرض الفكرة على لجنة التحكيم.pptx'
-OUT='submission/ملف عرض الفكرة على لجنة التحكيم — مسند.pptx'
+OUT='اغلاقات المشروع/ملف عرض الفكرة على لجنة التحكيم — مسند.pptx'
 P=9525
 T={
 1:{105:'مُسند — من التخطيط إلى الأثر',106:'[اكتب اسم الفريق]',107:'المسار: الحوكمة والتطوع الذكي'},
