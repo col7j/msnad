@@ -11,7 +11,10 @@ export default function RemotePage() {
   const { code: param = '' } = useParams();
   const [code, setCode] = useState(param.replace(/\D/g, '').slice(0, 4));
   const [tab, setTab] = useState<Tab>('notes');
-  const { state, status, connect, send, setState } = useRemoteClient();
+  const { state, status, connect, send, setState, disconnect } = useRemoteClient();
+  const [slow, setSlow] = useState(false);
+  useEffect(() => { if (status !== 'connecting') { setSlow(false); return; } const t = setTimeout(() => setSlow(true), 6000); return () => clearTimeout(t); }, [status]);
+  const change = () => { disconnect(); setCode(''); };
   useEffect(() => { document.title = 'مُسند — جهاز التحكم'; if (/^\d{4}$/.test(param)) connect(param); }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   const edit = (key: string, v: string | number) => { send({ type: 'set', key, value: v }); setState(state && { ...state, a: { ...state.a, [key]: v } as any }); };
@@ -24,7 +27,8 @@ export default function RemotePage() {
         <input value={code} onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 4); setCode(v); if (v.length === 4) connect(v); }} maxLength={4} autoFocus inputMode="numeric" pattern="[0-9]*" dir="ltr"
           className="w-full h-16 rounded-xl bg-white/10 border border-white/20 text-center text-3xl font-black tracking-[0.5em] outline-none focus:ring-2 focus:ring-blue-300" placeholder="••••" />
         <button className="w-full h-12 rounded-full bg-blue-500 text-white font-bold disabled:opacity-40" disabled={code.length < 4}>اتصال</button>
-        {status === 'connecting' && <div className="text-sm text-n-400">جارٍ الاتصال… إن طال تأكد أن صفحة العرض مفتوحة والكود صحيح.</div>}
+        {status === 'connecting' && <div className="text-sm text-n-400">{slow ? 'لم يتم الاتصال. تأكد من الكود الظاهر على الشاشة الآن وأعد كتابته.' : 'جارٍ الاتصال…'}</div>}
+        {status === 'connecting' && slow && <button type="button" onClick={change} className="text-sm text-blue-300 underline">مسح وإدخال كود جديد</button>}
         {status === 'connected' && <div className="text-sm text-green-300">تم الاتصال، جارٍ تحميل الملاحظات…</div>}
       </form>
     </div>
@@ -36,8 +40,8 @@ export default function RemotePage() {
   return (
     <div dir="rtl" className="min-h-screen bg-ink-900 text-white max-w-md mx-auto flex flex-col">
       <div className="px-4 pt-3 pb-2 flex items-center justify-between text-[11px] text-n-400">
-        <span className="flex items-center gap-1.5">{status === 'connected' ? <Wifi size={13} className="text-green-300" /> : <WifiOff size={13} className="text-red-300" />}{status === 'connected' ? 'متصل' : 'إعادة الاتصال…'}</span>
-        <span className="num">{state.index + 1} / {state.titles.length}</span>
+        <span className="flex items-center gap-1.5">{status === 'connected' ? <Wifi size={13} className="text-green-300" /> : <WifiOff size={13} className="text-red-300" />}{status === 'connected' ? 'متصل' : slow ? 'انقطع الاتصال — ربما تغيّر الكود' : 'إعادة الاتصال…'}</span>
+        <span className="flex items-center gap-3"><span className="num">{state.index + 1} / {state.titles.length}</span><button onClick={change} className="h-7 px-2.5 rounded-full bg-white/10 text-n-300">تغيير الكود</button></span>
       </div>
       <div className="px-4 flex gap-1.5">{tabs.map(([k, t]) => <button key={k} onClick={() => setTab(k)} className={'flex-1 h-9 rounded-full text-xs ' + (tab === k ? 'bg-white text-ink-900 font-bold' : 'bg-white/10 text-n-300')}>{t}</button>)}</div>
 

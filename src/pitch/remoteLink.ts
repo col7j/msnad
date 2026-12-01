@@ -26,14 +26,22 @@ export function useRemoteHost(ctl: Ctl) {
 
   useEffect(() => {
     try { sessionStorage.setItem(CK, code); } catch { /* ignore */ }
-    let peer: any; let dead = false;
-    (async () => {
+    let peer: any; let dead = false; let tries = 0; let timer: any;
+    const free = () => { try { peer?.destroy(); } catch { /* ignore */ } };
+    window.addEventListener('pagehide', free);
+    const start = async () => {
       try {
         const { Peer } = await import('peerjs');
         if (dead) return;
+        free();
         peer = new Peer(peerIdOf(code));
         peer.on('open', () => setStatus('ready'));
-        peer.on('error', (e: any) => { if (e?.type === 'unavailable-id') setCode(newCode()); else setStatus('error'); });
+        peer.on('error', (e: any) => {
+          if (e?.type === 'unavailable-id') {
+            // الكود ما زال محجوزًا من تحميل سابق للصفحة: نعيد المحاولة بنفس الكود قبل تغييره
+            if (++tries <= 8) { setStatus('connecting'); timer = setTimeout(start, 1500); } else setCode(newCode());
+          } else setStatus('error');
+        });
         peer.on('disconnected', () => { try { peer.reconnect(); } catch { /* ignore */ } });
         peer.on('connection', (c: any) => {
           conns.current.add(c); setPeers(conns.current.size);
@@ -51,8 +59,9 @@ export function useRemoteHost(ctl: Ctl) {
           c.on('close', drop); c.on('error', drop);
         });
       } catch { setStatus('error'); }
-    })();
-    return () => { dead = true; conns.current.clear(); setPeers(0); try { peer?.destroy(); } catch { /* ignore */ } };
+    };
+    start();
+    return () => { dead = true; clearTimeout(timer); window.removeEventListener('pagehide', free); conns.current.clear(); setPeers(0); free(); };
   }, [code, snap]);
 
   useEffect(() => { broadcast(); }, [ctl.index, ctl.playing, broadcast]);
@@ -99,6 +108,11 @@ export function useRemoteClient() {
   }, [getPeer, open]);
 
   const send = useCallback((m: RemoteMsg) => { try { conn.current?.open && conn.current.send(m); } catch { /* ignore */ } }, []);
+  const disconnect = useCallback(() => {
+    target.current = ''; clearTimeout(retry.current);
+    const c = conn.current; conn.current = null; try { c?.close(); } catch { /* ignore */ }
+    setState(null); setStatus('idle');
+  }, []);
   useEffect(() => { getPeer(); return () => { clearTimeout(retry.current); try { peer.current?.destroy(); } catch { /* ignore */ } }; }, [getPeer]);
-  return { state, status, connect, send, setState };
+  return { state, status, connect, send, setState, disconnect };
 }
