@@ -30,7 +30,7 @@ export default function Pitch() {
   useEffect(() => { if (!playing) return; if (i >= MAIN - 1) { setPlaying(false); return; } const t = setTimeout(next, SCENES[i].sec * 1000); return () => clearTimeout(t); }, [playing, i, next]);
   useEffect(() => setDark(['hook', 'vision'].includes(SCENES[i].id)), [i]);
   const total = SCENES.reduce((n, x) => n + x.sec, 0);
-  const remote = useRemoteHost({ index: i, playing, titles: SCENES.map((x) => x.title), total: SCENES.length, go, next, prev, toggle: () => { if (!playing && i >= MAIN - 1) go(0); setPlaying((p) => !p); } });
+  const remote = useRemoteHost({ index: i, playing, titles: SCENES.map((x) => x.title), ids: SCENES.map((x) => x.id), total: SCENES.length, go, next, prev, toggle: () => { if (!playing && i >= MAIN - 1) go(0); setPlaying((p) => !p); } });
 
   return (
     <div className="pitch" dir="rtl">

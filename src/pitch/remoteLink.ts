@@ -9,10 +9,10 @@ export const newCode = () => Array.from(crypto.getRandomValues(new Uint8Array(5)
 export const peerIdOf = (code: string) => `musnad-pitch-${code.trim().toUpperCase()}`;
 const CK = 'musnad.pitch.remoteCode';
 
-export type HostState = { type: 'state'; index: number; playing: boolean; titles: string[]; total: number; a: ReturnType<typeof getAssumptions> };
+export type HostState = { type: 'state'; index: number; playing: boolean; titles: string[]; ids: string[]; total: number; a: ReturnType<typeof getAssumptions> };
 export type RemoteMsg = { type: 'next' } | { type: 'prev' } | { type: 'toggle' } | { type: 'go'; n: number } | { type: 'set'; key: string; value: unknown } | { type: 'reset' };
 
-type Ctl = { index: number; playing: boolean; titles: string[]; total: number; go: (n: number) => void; next: () => void; prev: () => void; toggle: () => void };
+type Ctl = { index: number; playing: boolean; titles: string[]; ids: string[]; total: number; go: (n: number) => void; next: () => void; prev: () => void; toggle: () => void };
 
 export function useRemoteHost(ctl: Ctl) {
   const [code, setCode] = useState(() => { try { return sessionStorage.getItem(CK) || newCode(); } catch { return newCode(); } });
@@ -21,7 +21,7 @@ export function useRemoteHost(ctl: Ctl) {
   const conns = useRef(new Set<any>());
   const ref = useRef(ctl); ref.current = ctl;
 
-  const snap = useCallback((): HostState => ({ type: 'state', index: ref.current.index, playing: ref.current.playing, titles: ref.current.titles, total: ref.current.total, a: getAssumptions() }), []);
+  const snap = useCallback((): HostState => ({ type: 'state', index: ref.current.index, playing: ref.current.playing, titles: ref.current.titles, ids: ref.current.ids, total: ref.current.total, a: getAssumptions() }), []);
   const broadcast = useCallback(() => { const m = snap(); conns.current.forEach((c) => { try { c.open && c.send(m); } catch { /* ignore */ } }); }, [snap]);
 
   useEffect(() => {
