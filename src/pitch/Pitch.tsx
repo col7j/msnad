@@ -9,7 +9,7 @@ import { Impact, Sustain, useAssumptions } from './Assumptions';
 import { useRemoteHost } from './remoteLink';
 
 const SCENES = [
-  { id: 'hook', title: 'الصندوق الأسود', sec: 30 }, { id: 'problem', title: 'المشكلة', sec: 30 }, { id: 'workspace', title: 'الفكرة', sec: 20 },
+  { id: 'open', title: 'البداية', sec: 8 }, { id: 'hook', title: 'الصندوق الأسود', sec: 30 }, { id: 'problem', title: 'المشكلة', sec: 30 }, { id: 'workspace', title: 'الفكرة', sec: 20 },
   { id: 'live', title: 'لحظة الإثبات', sec: 55 }, { id: 'joint', title: 'صلاحيات لكل داعم', sec: 20 }, { id: 'pulse', title: 'نبض المشروع', sec: 25 },
   { id: 'report', title: 'التقرير المرحلي', sec: 25 }, { id: 'impact', title: 'حاسبة الأثر', sec: 30 }, { id: 'sustain', title: 'الاستدامة', sec: 30 },
   { id: 'vision', title: 'الختام والطلب', sec: 20 }, { id: 'mcp', title: 'ملحق: التكامل', sec: 0, appendix: true },
@@ -43,17 +43,18 @@ export default function Pitch() {
       {playing && <div className="absolute top-0 inset-x-0 h-1 z-30 bg-n-200/60"><div key={i} className="h-full bg-blue-500" style={{ animation: `grow ${SCENES[i].sec}s linear forwards` }} /></div>}
       <style>{`@keyframes grow{from{width:0}to{width:100%}}`}</style>
 
-      <Scene on={i === 0} bg="radial-gradient(900px 600px at 30% 20%, #313E9C, transparent 70%), #1D1D39" dark><Hook /></Scene>
-      <Scene on={i === 1} bg="radial-gradient(800px 500px at 20% 10%, #FFEAB580, transparent 70%), #F9FAFC"><Problem on={i === 1} /></Scene>
-      <Scene on={i === 2} bg="radial-gradient(900px 500px at 50% 0%, #B9F4F288, transparent 70%), #F9FAFC"><Workspace /></Scene>
-      <Scene on={i === 3} bg="radial-gradient(900px 600px at 50% 0%, #C3CFF9aa, transparent 70%), #F9FAFC"><Live on={i === 3} auto={playing} /></Scene>
-      <Scene on={i === 4} bg="radial-gradient(900px 500px at 80% 0%, #D5C9FB88, transparent 70%), #F9FAFC"><Joint /></Scene>
-      <Scene on={i === 5} bg="radial-gradient(900px 500px at 20% 0%, #B9F8DD88, transparent 70%), #F9FAFC"><Pulse /></Scene>
-      <Scene on={i === 6} bg="radial-gradient(900px 500px at 80% 100%, #C3CFF9aa, transparent 70%), #F9FAFC"><Report /></Scene>
-      <Scene on={i === 7} bg="radial-gradient(900px 500px at 30% 0%, #C3CFF9aa, transparent 70%), #F9FAFC"><Impact /></Scene>
-      <Scene on={i === 8} bg="radial-gradient(900px 500px at 70% 0%, #D5C9FB88, transparent 70%), #F9FAFC"><Sustain /></Scene>
-      <Scene on={i === 9} bg="radial-gradient(900px 600px at 30% 20%, #313E9C, transparent 70%), #1D1D39" dark><Vision /></Scene>
-      <Scene on={i === 10} bg="radial-gradient(900px 500px at 50% 100%, #D5C9FB88, transparent 70%), #F9FAFC"><Mcp /></Scene>
+      <Scene on={i === 0} bg="radial-gradient(900px 500px at 70% 20%, #C3CFF9aa, transparent 70%), radial-gradient(700px 500px at 10% 90%, #D5C9FBaa, transparent 70%), #F9FAFC"><Open /></Scene>
+      <Scene on={i === 1} bg="radial-gradient(900px 600px at 30% 20%, #313E9C, transparent 70%), #1D1D39" dark><Hook /></Scene>
+      <Scene on={i === 2} bg="radial-gradient(800px 500px at 20% 10%, #FFEAB580, transparent 70%), #F9FAFC"><Problem on={i === 2} /></Scene>
+      <Scene on={i === 3} bg="radial-gradient(900px 500px at 50% 0%, #B9F4F288, transparent 70%), #F9FAFC"><Workspace /></Scene>
+      <Scene on={i === 4} bg="radial-gradient(900px 600px at 50% 0%, #C3CFF9aa, transparent 70%), #F9FAFC"><Live on={i === 4} auto={playing} /></Scene>
+      <Scene on={i === 5} bg="radial-gradient(900px 500px at 80% 0%, #D5C9FB88, transparent 70%), #F9FAFC"><Joint /></Scene>
+      <Scene on={i === 6} bg="radial-gradient(900px 500px at 20% 0%, #B9F8DD88, transparent 70%), #F9FAFC"><Pulse /></Scene>
+      <Scene on={i === 7} bg="radial-gradient(900px 500px at 80% 100%, #C3CFF9aa, transparent 70%), #F9FAFC"><Report /></Scene>
+      <Scene on={i === 8} bg="radial-gradient(900px 500px at 30% 0%, #C3CFF9aa, transparent 70%), #F9FAFC"><Impact /></Scene>
+      <Scene on={i === 9} bg="radial-gradient(900px 500px at 70% 0%, #D5C9FB88, transparent 70%), #F9FAFC"><Sustain /></Scene>
+      <Scene on={i === 10} bg="radial-gradient(900px 600px at 30% 20%, #313E9C, transparent 70%), #1D1D39" dark><Vision /></Scene>
+      <Scene on={i === 11} bg="radial-gradient(900px 500px at 50% 100%, #D5C9FB88, transparent 70%), #F9FAFC"><Mcp /></Scene>
 
       <footer className="absolute bottom-0 inset-x-0 z-20 px-4 pb-3 pt-2 flex items-center justify-between gap-3">
         <div className={cx('text-[11px] hidden md:block', dark ? 'text-n-400' : 'text-ink-200')}>جميع الجهات والأسماء والأرقام افتراضية لأغراض توضيحية • نسخة استعراضية تحاكي سير العمل</div>
@@ -75,6 +76,22 @@ function Scene({ on, bg, dark, children }: { on: boolean; bg: string; dark?: boo
 }
 const H = ({ children, d = 0.1, sub }: { children: React.ReactNode; d?: number; sub?: string }) => <div className="mb-8"><h2 className="rv text-3xl md:text-5xl font-black leading-tight" style={rv(d)}>{children}</h2>{sub && <p className="rv text-lg md:text-xl text-ink-200 mt-3 max-w-3xl leading-9" style={rv(d + 0.15)}>{sub}</p>}</div>;
 
+/* ---------- شاشة البداية ---------- */
+function Open() {
+  const [as] = useAssumptions();
+  return (
+    <div className="text-center relative">
+      <div className="blob bg-blue-300 w-72 h-72 -top-20 right-10" /><div className="blob bg-violet-300 w-60 h-60 bottom-0 left-10" style={{ animationDelay: '-3s' }} />
+      <div className="relative">
+        <div className="rv flex justify-center" style={rv(0.1)}><Logo variant="vertical" h={120} /></div>
+        <h1 className="rv text-5xl md:text-7xl font-black mt-8 leading-tight" style={rv(0.35)}>من <span className="text-blue-500">التخطيط</span> إلى <span className="text-violet-500">الأثر</span></h1>
+        <p className="rv text-xl md:text-2xl text-ink-500 mt-6 max-w-3xl mx-auto leading-10" style={rv(0.6)}>مساحة عمل مشتركة تصل التنفيذ بالدعم.</p>
+        <div className="rv mt-8 flex justify-center gap-2 flex-wrap" style={rv(0.85)}><Chip tone="violet" className="!text-sm !py-1.5">المسار: الحوكمة والتطوع الذكي</Chip><Chip tone="blue" className="!text-sm !py-1.5">هاكثون تكامل 2026</Chip><Chip className="!text-sm !py-1.5 num">W26-MM5AA</Chip></div>
+        {as.teamName && <div className="rv mt-6 text-lg font-bold text-ink-500" style={rv(1.05)}>{as.teamName}</div>}
+      </div>
+    </div>
+  );
+}
 /* ---------- 1: الهوك — الصندوق الأسود ---------- */
 function Hook() {
   const G = ({ I, t, d }: { I: any; t: string; d: number }) => <div className="rv rounded-2xl bg-white/5 border border-white/15 p-4 text-center" style={rv(d)}><div className="mx-auto h-16 w-16 rounded-full border-2 border-dashed border-white/30 grid place-items-center"><I size={26} className="text-white/40" /></div><div className="mt-3 text-sm text-n-300">{t}</div><div className="text-3xl font-black text-white/30 mt-1">؟</div></div>;

@@ -10,6 +10,7 @@ const DEFAULTS = {
   hoursMusnad: 1,         // مستهدف مسند (من مؤشرات النجاح)
   hourCost: 75,           // تكلفة ساعة عمل إدارية بالريال (افتراض)
   associations: 100,      // عدد الجمعيات في سيناريو التوسع
+  teamName: '',           // اسم الفريق (يظهر في شاشة البداية)
   basisNote: 'افتراض أولي — يُستبدل بنتيجة مقابلات الجهات',
   pilotCost: 80000,       // تكلفة مرحلة التجريب
   price: 15000,           // اشتراك الداعم السنوي
@@ -35,6 +36,7 @@ export function applyRemoteSet(k: unknown, v: unknown) {
   commit({ ...state, [key]: Math.max(0, Math.min(1e9, n)) } as A);
 }
 export const ASSUMPTION_FIELDS: { key: keyof A; label: string; unit?: string; text?: boolean }[] = [
+  { key: 'teamName', label: 'اسم الفريق (شاشة البداية)', text: true },
   { key: 'hoursManual', label: 'ساعات التقرير يدويًا', unit: 'ساعة' }, { key: 'hoursMusnad', label: 'ساعات التقرير مع مسند', unit: 'ساعة' },
   { key: 'reportsPerYear', label: 'تقارير في السنة' }, { key: 'hourCost', label: 'تكلفة الساعة', unit: 'ريال' }, { key: 'associations', label: 'عدد الجمعيات' },
   { key: 'basisNote', label: 'مصدر الأرقام', text: true },
