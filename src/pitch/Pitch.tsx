@@ -5,11 +5,12 @@ import { buildSeed } from '../data/seed';
 import * as W from '../workflows/workflows';
 import { buildReport, computeMetrics, readinessFor } from '../calculations/calc';
 import { resetDemo } from '../repositories/store';
+import { Impact, Sustain } from './Assumptions';
 
 const SCENES = [
   { id: 'open', title: 'افتتاح', sec: 10 }, { id: 'problem', title: 'المشكلة', sec: 30 }, { id: 'workspace', title: 'مساحة مشتركة', sec: 25 },
   { id: 'joint', title: 'إدارة مشتركة', sec: 30 }, { id: 'live', title: 'لحظة الإثبات', sec: 55 }, { id: 'pulse', title: 'نبض المشروع', sec: 35 },
-  { id: 'report', title: 'التقرير المرحلي', sec: 30 }, { id: 'mcp', title: 'MCP والبريد', sec: 30 }, { id: 'vision', title: 'الرؤية والأثر', sec: 25 },
+  { id: 'report', title: 'التقرير المرحلي', sec: 30 }, { id: 'impact', title: 'حاسبة الأثر', sec: 40 }, { id: 'mcp', title: 'MCP والبريد', sec: 30 }, { id: 'sustain', title: 'الاستدامة', sec: 40 }, { id: 'vision', title: 'الرؤية والأثر', sec: 25 },
 ] as const;
 const rv = (d: number) => ({ '--d': `${d}s` } as React.CSSProperties);
 const tryApp = () => { resetDemo(); window.location.hash = '#/login'; };
@@ -20,7 +21,7 @@ export default function Pitch() {
   const next = useCallback(() => setI((c) => Math.min(SCENES.length - 1, c + 1)), []); const prev = useCallback(() => setI((c) => Math.max(0, c - 1)), []);
   useEffect(() => { document.title = 'مُسند — عرض التحكيم'; }, []);
   useEffect(() => {
-    const k = (e: KeyboardEvent) => { if (['ArrowLeft', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowRight', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); } else if (e.key === 'f') document.documentElement.requestFullscreen?.(); else if (e.key === 'Home') go(0); };
+    const k = (e: KeyboardEvent) => { const t = e.target as HTMLElement | null; if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA')) return; if (['ArrowLeft', 'PageDown', ' ', 'Enter'].includes(e.key)) { e.preventDefault(); next(); } else if (['ArrowRight', 'PageUp', 'Backspace'].includes(e.key)) { e.preventDefault(); prev(); } else if (e.key === 'f') document.documentElement.requestFullscreen?.(); else if (e.key === 'Home') go(0); };
     window.addEventListener('keydown', k); return () => window.removeEventListener('keydown', k);
   }, [next, prev, go]);
   useEffect(() => { if (!playing) return; if (i >= SCENES.length - 1) { setPlaying(false); return; } const t = setTimeout(next, SCENES[i].sec * 1000); return () => clearTimeout(t); }, [playing, i, next]);
@@ -44,8 +45,10 @@ export default function Pitch() {
       <Scene on={i === 4} bg="radial-gradient(900px 600px at 50% 0%, #C3CFF9aa, transparent 70%), #F9FAFC"><Live on={i === 4} auto={playing} /></Scene>
       <Scene on={i === 5} bg="radial-gradient(900px 500px at 20% 0%, #B9F8DD88, transparent 70%), #F9FAFC"><Pulse /></Scene>
       <Scene on={i === 6} bg="radial-gradient(900px 500px at 80% 100%, #C3CFF9aa, transparent 70%), #F9FAFC"><Report /></Scene>
-      <Scene on={i === 7} bg="radial-gradient(900px 500px at 50% 100%, #D5C9FB88, transparent 70%), #F9FAFC"><Mcp /></Scene>
-      <Scene on={i === 8} bg="radial-gradient(900px 600px at 70% 20%, #313E9C, transparent 70%), #1D1D39" dark><Vision /></Scene>
+      <Scene on={i === 7} bg="radial-gradient(900px 500px at 30% 0%, #C3CFF9aa, transparent 70%), #F9FAFC"><Impact /></Scene>
+      <Scene on={i === 8} bg="radial-gradient(900px 500px at 50% 100%, #D5C9FB88, transparent 70%), #F9FAFC"><Mcp /></Scene>
+      <Scene on={i === 9} bg="radial-gradient(900px 500px at 70% 0%, #D5C9FB88, transparent 70%), #F9FAFC"><Sustain /></Scene>
+      <Scene on={i === 10} bg="radial-gradient(900px 600px at 70% 20%, #313E9C, transparent 70%), #1D1D39" dark><Vision /></Scene>
 
       <footer className="absolute bottom-0 inset-x-0 z-20 px-4 pb-3 pt-2 flex items-center justify-between gap-3">
         <div className={cx('text-[11px] hidden md:block', dark ? 'text-n-400' : 'text-ink-200')}>جميع الجهات والأسماء والأرقام افتراضية لأغراض توضيحية • نسخة استعراضية تحاكي سير العمل</div>
@@ -209,7 +212,7 @@ function Vision() {
     <div className="text-center"><div className="rv flex justify-center" style={rv(0.05)}><Logo variant="symbol" h={64} /></div>
       <h2 className="rv text-4xl md:text-6xl font-black mt-5 leading-tight" style={rv(0.2)}>مُسند: من التقرير المنتظَر<br />إلى <span className="text-blue-300">متابعة مستمرة</span></h2>
       <div className="grid md:grid-cols-3 gap-4 mt-9 text-right">{[['الآن', 'ديمو تفاعلي صادق', 'منطق التنفيذ والتقارير والصلاحيات يعمل على حالة بيانات واحدة، دون خوادم.'], ['الاحتضان', 'تجربة ميدانية', 'اختبار مع جمعيات وداعمين حقيقيين، وقياس الوقت والتكرار بمنهجية موثقة.'], ['لاحقًا', 'تكامل وأمان إنتاجي', 'مصادقة وعزل بيانات وواجهات API وMCP مع الأنظمة التي تدعمها.']].map(([k, t, s], j) => <div key={k} className="rv rounded-3xl p-5 bg-white/10 border border-white/15" style={rv(0.5 + j * 0.2)}><Chip tone="blue" className="!bg-white/15 !text-white">{k}</Chip><div className="font-bold text-lg mt-3">{t}</div><p className="text-sm text-n-300 mt-1.5 leading-7">{s}</p></div>)}</div>
-      <p className="rv text-sm text-n-400 mt-5 max-w-3xl mx-auto leading-7" style={rv(1.1)}>الأثر المتوقع فرضيات تُختبر في التجربة الميدانية (تقليل إعادة الإدخال، رؤية مبكرة للنواقص، ثقة أعلى بين الطرفين) — لا نعرض نسب توفير غير مثبتة. سياق السوق: نحو 7,200 منظمة غير ربحية في 2025 بحسب المركز الوطني لتنمية القطاع غير الربحي (يُتحقق منه قبل العرض النهائي).</p>
+      <p className="rv text-sm text-n-400 mt-5 max-w-3xl mx-auto leading-7" style={rv(1.1)}>الأثر المتوقع فرضيات تُختبر في التجربة الميدانية (تقليل إعادة الإدخال، رؤية مبكرة للنواقص، ثقة أعلى بين الطرفين) — وأرقام حاسبة الأثر افتراضات قابلة للتعديل لا نتائج مثبتة. سياق السوق: نحو 7,200 منظمة غير ربحية في 2025 بحسب المركز الوطني لتنمية القطاع غير الربحي (يُتحقق منه قبل العرض النهائي).</p>
       <div className="rv mt-7 flex flex-wrap justify-center gap-3" style={rv(1.3)}><button onClick={tryApp} className="h-14 px-9 rounded-full bg-blue-500 text-white text-lg font-bold hover:bg-blue-300 hover:text-ink-900 transition-colors shadow-lift">جرّب المنصة الآن</button><a href="#/login" className="h-14 px-7 rounded-full border border-white/30 grid place-items-center hover:bg-white/10 transition-colors">فتح التطبيق دون إعادة ضبط</a></div>
     </div>
   );
